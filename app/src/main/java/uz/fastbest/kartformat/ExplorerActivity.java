@@ -2218,6 +2218,8 @@ public class ExplorerActivity extends Activity {
             out.add(t);
         }
         out.add(special("fav", K_GROUP, R.drawable.ic_star, "Sık kullanılanlar", null));
+        out.add(special("cats", K_GROUP, R.drawable.ic_meta_folder, "Kategoriler",
+                "Resimler, videolar, müzik, belgeler…"));
         out.add(special("recent", K_GROUP, R.drawable.ic_clock, "Son dosyalar", null));
         out.add(special("apps", K_GROUP, R.drawable.ic_apps, "Uygulama yöneticisi", null));
         out.add(special("trash", K_GROUP, R.drawable.ic_t_delete, "Çöp kutusu", "Uzun bas: geri yükle"));
@@ -2685,7 +2687,13 @@ public class ExplorerActivity extends Activity {
             return parent -> dirChildren(parent, parent.node.fs.list(parent.node));
         }
         if (n.key == null) return null;
+        if (n.key.startsWith("cat:")) {
+            final String type = n.key.substring(4);
+            return parent -> catChildren(parent, type);
+        }
         switch (n.key) {
+            case "cats":
+                return this::catGroups;
             case "fav":
                 return this::favoriteChildren;
             case "recent":
@@ -3296,8 +3304,8 @@ public class ExplorerActivity extends Activity {
     }
 
     private void askShownRoots() {
-        final String[] keys = {"fav", "recent", "apps", "trash", "ftp", "lan", "web", "wifi", "vault", "tools"};
-        String[] names = {"Sık kullanılanlar", "Son dosyalar", "Uygulama yöneticisi", "Çöp kutusu", "FTP", "LAN", "Web depolama",
+        final String[] keys = {"fav", "cats", "recent", "apps", "trash", "ftp", "lan", "web", "wifi", "vault", "tools"};
+        String[] names = {"Sık kullanılanlar", "Kategoriler", "Son dosyalar", "Uygulama yöneticisi", "Çöp kutusu", "FTP", "LAN", "Web depolama",
                 "WiFi dosya paylaşımı", "Kasa", "USB kart araçları"};
         final Set<String> hid = new HashSet<>(Arrays.asList(prefs.getString("hiddenRoots", "").split(",")));
         final boolean[] on = new boolean[keys.length];
@@ -4136,19 +4144,74 @@ public class ExplorerActivity extends Activity {
         VNode d = dirOf(p.current);
         final VNode where = d != null ? d : internal.root();
         final EditText e = input("", "Dosya adı (bir kısmı)");
-        new L.Builder(this).setTitle("Ara: " + where.name).setView(padded(e))
+        final String[] typeKeys = {"", "img", "vid", "aud", "doc", "arc", "apk"};
+        String[] typeNames = {"Hepsi", "Resim", "Video", "Ses", "Belge", "Arşiv", "APK"};
+        final int[] type = {0};
+        final int[] minSize = {0};
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(padded(e));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        final LinearLayout chips = new LinearLayout(this);
+        chips.setPadding(dp(16), dp(4), dp(16), dp(4));
+        hs.addView(chips);
+        final List<TextView> chipViews = new ArrayList<>();
+        for (int i = 0; i < typeNames.length; i++) {
+            final int fi = i;
+            TextView c = label(typeNames[i], 13, TEXT);
+            c.setPadding(dp(14), dp(8), dp(14), dp(8));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.rightMargin = dp(6);
+            chips.addView(c, clp);
+            chipViews.add(c);
+            c.setOnClickListener(v -> {
+                type[0] = fi;
+                for (int k = 0; k < chipViews.size(); k++) {
+                    chipViews.get(k).setBackground(round(k == fi ? SELECT : Color.TRANSPARENT, Theme.OUTLINE, dp(1), dp(16)));
+                }
+            });
+            c.setBackground(round(i == 0 ? SELECT : Color.TRANSPARENT, Theme.OUTLINE, dp(1), dp(16)));
+        }
+        box.addView(hs);
+        final android.widget.CheckBox big = new android.widget.CheckBox(this);
+        big.setText(L.t("Yalnız 10 MB'tan büyük"));
+        big.setTextColor(TEXT);
+        big.setPadding(dp(4), 0, 0, 0);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.leftMargin = dp(16);
+        box.addView(big, blp);
+        final boolean indexable = where.fs instanceof LocalFs && hasStorageAccess();
+        final android.widget.CheckBox fast = new android.widget.CheckBox(this);
+        fast.setText(L.t("Hızlı arama (dizinden; gizli/yeni dosyalar çıkmayabilir)"));
+        fast.setTextColor(TEXT);
+        fast.setChecked(indexable && prefs.getBoolean("fastSearch", true));
+        if (indexable) box.addView(fast, blp);
+        focusInput(null, e, -1);
+        new L.Builder(this).setTitle("Ara: " + where.name).setView(box)
                 .setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Ara", (dd, w) -> {
                     final String q = e.getText().toString().trim();
-                    if (q.isEmpty()) return;
+                    final String tk = typeKeys[type[0]];
+                    if (q.isEmpty() && tk.isEmpty() && !big.isChecked()) return;
+                    final long min = big.isChecked() ? 10L << 20 : 0;
+                    final boolean useIndex = indexable && fast.isChecked();
+                    if (indexable) prefs.edit().putBoolean("fastSearch", fast.isChecked()).apply();
                     final List<VNode> found = new ArrayList<>();
                     runOp("Aranıyor", (pr, c) -> {
-                        found.addAll(new FileOps(pr, c, this::status).search(where, q, 1000));
+                        if (useIndex) {
+                            found.addAll(indexSearch(where, q, tk, min));
+                        } else {
+                            for (VNode v : new FileOps(pr, c, this::status).search(where, q, 3000)) {
+                                if (found.size() >= 1000) break;
+                                if (matchType(v, tk) && (min == 0 || v.size >= min)) found.add(v);
+                            }
+                        }
                         return found.isEmpty() ? "Bulunamadı" : null;
                     }, () -> {
                         if (found.isEmpty()) return;
                         TNode g = special("search", K_GROUP, R.drawable.ic_search_file,
-                                "Arama: \"" + q + "\"", found.size() + " sonuç • uzun bas: kapat");
+                                "Arama: \"" + (q.isEmpty() ? "*" : q) + "\"", found.size() + " sonuç • uzun bas: kapat");
                         g.temp = true;
                         g.expanded = true;
                         for (VNode n : found) {
@@ -4159,6 +4222,61 @@ public class ExplorerActivity extends Activity {
                         addTempGroup(p, g);
                     });
                 }).show();
+    }
+
+    private boolean matchType(VNode v, String t) {
+        if (t.isEmpty()) return true;
+        if (v.dir) return false;
+        String e = v.ext();
+        switch (t) {
+            case "img": return IMAGES.contains(e);
+            case "vid": return VIDEO.contains(e);
+            case "aud": return AUDIO.contains(e);
+            case "doc": return DOC_ALL.contains(e);
+            case "arc": return ARCHIVES.contains(e) || e.equals("rar") || e.equals("iso");
+            case "apk": return e.equals("apk") || e.equals("apks") || e.equals("xapk");
+            default: return true;
+        }
+    }
+
+    /** MediaStore dizininden anında arama (yerel depolama). */
+    private List<VNode> indexSearch(VNode where, String q, String type, long min) {
+        List<VNode> out = new ArrayList<>();
+        File base = where.fs.localFile(where);
+        if (base == null) return out;
+        List<String> args = new ArrayList<>();
+        StringBuilder sel = new StringBuilder(MediaStore.Files.FileColumns.DATA + " LIKE ?");
+        args.add(base.getAbsolutePath() + "/%");
+        if (!q.isEmpty()) {
+            sel.append(" AND ").append(MediaStore.Files.FileColumns.DISPLAY_NAME).append(" LIKE ?");
+            args.add("%" + q + "%");
+        }
+        if (min > 0) sel.append(" AND ").append(MediaStore.Files.FileColumns.SIZE).append(" >= ").append(min);
+        if (!type.isEmpty()) {
+            List<String> targs = new ArrayList<>();
+            String[] tq = catQuery(type, targs);
+            if (tq != null) {
+                sel.append(" AND ").append(tq[0]);
+                args.addAll(targs);
+            }
+        }
+        LocalFs lfs = (LocalFs) where.fs;
+        boolean hidden = prefs.getBoolean("hidden", false);
+        try (Cursor cur = getContentResolver().query(MediaStore.Files.getContentUri("external"),
+                new String[]{MediaStore.Files.FileColumns.DATA}, sel.toString(), args.toArray(new String[0]),
+                MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC")) {
+            if (cur == null) return out;
+            while (cur.moveToNext() && out.size() < 1000) {
+                String path = cur.getString(0);
+                if (path == null) continue;
+                if (!hidden && path.contains("/.")) continue;
+                File f = new File(path);
+                if (!f.exists()) continue;
+                out.add(lfs.node(f));
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return out;
     }
 
     private void askSort() {
@@ -4421,6 +4539,157 @@ public class ExplorerActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- son dosyalar
+
+    // ---------------------------------------------------------------- kategoriler
+
+    private static final String[][] CATS = {
+            {"img", "Resimler"}, {"vid", "Videolar"}, {"aud", "Müzik ve sesler"}, {"doc", "Belgeler"},
+            {"arc", "Arşivler"}, {"apk", "APK dosyaları"}, {"dl", "İndirilenler"}, {"big", "Büyük dosyalar (100 MB+)"},
+            {"shot", "Ekran görüntüleri"}, {"wa", "WhatsApp / Telegram"},
+    };
+
+    private static final Set<String> DOC_ALL = set("pdf", "doc", "docx", "odt", "rtf", "txt", "xls", "xlsx", "ods",
+            "csv", "ppt", "pptx", "odp", "epub", "md", "html", "htm");
+
+    private int catIcon(String t) {
+        switch (t) {
+            case "img": case "shot": return R.drawable.ic_file_image;
+            case "vid": return R.drawable.ic_file_video;
+            case "aud": return R.drawable.ic_file_audio;
+            case "arc": return R.drawable.ic_file_archive;
+            case "apk": return R.drawable.ic_file_apk;
+            case "doc": return R.drawable.ic_file_doc;
+            default: return R.drawable.ic_meta_folder;
+        }
+    }
+
+    /** MediaStore sorgusu: seçim + argümanlar. */
+    private String[] catQuery(String t, List<String> args) {
+        String root = internal.rootFile().getAbsolutePath();
+        String data = MediaStore.Files.FileColumns.DATA;
+        String mt = MediaStore.Files.FileColumns.MEDIA_TYPE;
+        String sel;
+        String order = MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC";
+        switch (t) {
+            case "img":
+                sel = mt + "=" + MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE;
+                break;
+            case "vid":
+                sel = mt + "=" + MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO;
+                break;
+            case "aud":
+                sel = mt + "=" + MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO;
+                break;
+            case "doc": {
+                StringBuilder sb = new StringBuilder("(");
+                for (String e : DOC_ALL) {
+                    if (sb.length() > 1) sb.append(" OR ");
+                    sb.append(data).append(" LIKE ?");
+                    args.add("%." + e);
+                }
+                sel = sb.append(")").toString();
+                break;
+            }
+            case "arc": {
+                StringBuilder sb = new StringBuilder("(");
+                for (String e : new String[]{"zip", "rar", "7z", "tar", "gz", "tgz", "xz", "bz2", "iso"}) {
+                    if (sb.length() > 1) sb.append(" OR ");
+                    sb.append(data).append(" LIKE ?");
+                    args.add("%." + e);
+                }
+                sel = sb.append(")").toString();
+                break;
+            }
+            case "apk":
+                sel = "(" + data + " LIKE ? OR " + data + " LIKE ? OR " + data + " LIKE ?)";
+                args.add("%.apk");
+                args.add("%.apks");
+                args.add("%.xapk");
+                break;
+            case "dl":
+                sel = data + " LIKE ?";
+                args.add(root + "/Download/%");
+                break;
+            case "big":
+                sel = MediaStore.Files.FileColumns.SIZE + " > " + (100L << 20);
+                order = MediaStore.Files.FileColumns.SIZE + " DESC";
+                break;
+            case "shot":
+                sel = "(" + data + " LIKE ? OR " + data + " LIKE ?)";
+                args.add("%/Screenshots/%");
+                args.add("%/Screenshot%");
+                break;
+            case "wa":
+                sel = "(" + data + " LIKE ? OR " + data + " LIKE ?)";
+                args.add("%/WhatsApp/%");
+                args.add("%/Telegram/%");
+                break;
+            default:
+                return null;
+        }
+        return new String[]{sel, order};
+    }
+
+    private List<TNode> catGroups(TNode parent) {
+        List<TNode> out = new ArrayList<>();
+        if (!hasStorageAccess()) {
+            out.add(info(parent, "Dosya erişim izni gerekli", "error"));
+            return out;
+        }
+        for (String[] c : CATS) {
+            List<String> args = new ArrayList<>();
+            String[] q = catQuery(c[0], args);
+            long count = 0, size = 0;
+            try (Cursor cur = getContentResolver().query(MediaStore.Files.getContentUri("external"),
+                    new String[]{"COUNT(*)", "SUM(" + MediaStore.Files.FileColumns.SIZE + ")"},
+                    q[0], args.toArray(new String[0]), null)) {
+                if (cur != null && cur.moveToFirst()) {
+                    count = cur.getLong(0);
+                    size = cur.getLong(1);
+                }
+            } catch (RuntimeException e) {
+                // bazı sürümler COUNT(*) projeksiyonunu reddeder; sayısız göster
+                count = -1;
+            }
+            TNode g = special("cat:" + c[0], K_GROUP, catIcon(c[0]), c[1],
+                    count < 0 ? null : count + " " + L.t("dosya") + " • " + DiskOps.sizeText(size));
+            g.parent = parent;
+            g.depth = parent.depth + 1;
+            out.add(g);
+        }
+        return out;
+    }
+
+    private List<TNode> catChildren(TNode parent, String type) {
+        List<TNode> out = new ArrayList<>();
+        if (!hasStorageAccess()) {
+            out.add(info(parent, "Dosya erişim izni gerekli", "error"));
+            return out;
+        }
+        List<String> args = new ArrayList<>();
+        String[] q = catQuery(type, args);
+        if (q == null) return out;
+        boolean hidden = prefs.getBoolean("hidden", false);
+        try (Cursor cur = getContentResolver().query(MediaStore.Files.getContentUri("external"),
+                new String[]{MediaStore.Files.FileColumns.DATA}, q[0], args.toArray(new String[0]), q[1])) {
+            if (cur == null) return out;
+            while (cur.moveToNext() && out.size() < 1000) {
+                String path = cur.getString(0);
+                if (path == null) continue;
+                File f = new File(path);
+                if (!f.isFile()) continue;
+                if (!hidden && (f.getName().startsWith(".") || path.contains("/.") || path.contains("/" + TRASH + "/"))) continue;
+                LocalFs fs = internal;
+                for (LocalFs v : otherVolumes) if (path.startsWith(v.rootFile().getAbsolutePath() + "/")) fs = v;
+                TNode t = fileNode(parent, fs.node(f));
+                t.path = f.getParent();
+                out.add(t);
+            }
+        } catch (RuntimeException ignored) {
+        }
+        if (out.size() >= 1000) out.add(info(parent, L.t("İlk 1000 dosya gösteriliyor"), "more"));
+        return out;
+    }
 
     private List<TNode> recentChildren(TNode parent) {
         List<TNode> out = new ArrayList<>();
