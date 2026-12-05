@@ -395,6 +395,14 @@ public class ExplorerActivity extends Activity {
         return true;
     }
 
+    private static final int RC_VIEWER = 4711;
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == RC_VIEWER && res == RESULT_OK) main.postDelayed(this::reloadAll, 150);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -2906,8 +2914,9 @@ public class ExplorerActivity extends Activity {
                         paths.add(sf.getAbsolutePath());
                     }
                 }
-                startActivity(new Intent(this, ImageViewerActivity.class)
-                        .putStringArrayListExtra("paths", paths).putExtra("index", index));
+                startActivityForResult(new Intent(this, ImageViewerActivity.class)
+                        .putStringArrayListExtra("paths", paths).putExtra("index", index), RC_VIEWER);
+                overridePendingTransition(R.anim.gm_screen_in, R.anim.gm_screen_out);
             } else {
                 withLocal(f, file -> {
                     ArrayList<String> one = new ArrayList<>();
