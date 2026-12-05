@@ -126,7 +126,9 @@
 
         <activity
             android:name=".VideoActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
             android:exported="false"
             android:theme="@style/ExplorerTheme" />
 

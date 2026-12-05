@@ -13,8 +13,8 @@ android {
         applicationId 'uz.fastbest.kartformat'
         minSdk 21
         targetSdk 34
-        versionCode 59
-        versionName '8.9.0'
+        versionCode 60
+        versionName '8.10.0'
     }
 
     signingConfigs {
