@@ -666,3 +666,8 @@ Parola ile	Con contraseña
 Parmak izini kaydet	Guardar huella
 Parmak izi kullanılamıyor: 	Huella no disponible: 
 Parmak izi kaydı geçersiz; parolayla açın	Huella no válida; abre con contraseña
+Sahte kart testi	Prueba de tarjeta falsa
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	Comprueba si la tarjeta tiene realmente la capacidad indicada (tarjetas falsas de 1 TB / 2 TB).\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	No se borran archivos: los puntos probados se guardan antes y se restauran después. 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	No retires la tarjeta durante la prueba. Tarda 1 minuto aprox.
+Başlat	Iniciar

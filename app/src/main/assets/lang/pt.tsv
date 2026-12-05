@@ -666,3 +666,8 @@ Parola ile	Com senha
 Parmak izini kaydet	Salvar digital
 Parmak izi kullanılamıyor: 	Digital indisponível: 
 Parmak izi kaydı geçersiz; parolayla açın	Digital inválida; abra com senha
+Sahte kart testi	Teste de cartão falso
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	Verifica se o cartão tem realmente a capacidade informada (cartões falsos de 1 TB / 2 TB).\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Os arquivos não são apagados: os pontos testados são salvos e depois restaurados. 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Não remova o cartão durante o teste. Leva cerca de 1 minuto.
+Başlat	Iniciar

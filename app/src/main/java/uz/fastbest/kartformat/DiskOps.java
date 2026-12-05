@@ -295,6 +295,132 @@ public final class DiskOps {
         return nanos <= 0 ? 0 : (bytes / (double) MB) / (nanos / 1e9);
     }
 
+    /**
+     * Sahte kart (gerçek kapasite) testi — veriyi silmez: kartın dört bir yanından 512 küçük nokta seçer,
+     * önce asıl içeriklerini okuyup saklar, her noktaya kendine özgü bir işaret yazar, hepsini geri okur,
+     * sonunda asıl içerikleri geri yazar. Sahte kartlar yüksek adreslere yazılanı düşük adreslerin üstüne
+     * yazdığı (ya da hiç saklamadığı) için işaretler bozulur.
+     */
+    public static String fakeTest(BlockDevice dev, Fat32Formatter.Progress p, Cancel c) throws IOException {
+        int bs = dev.blockSize();
+        long count = dev.blockCount();
+        if (count < 1024) throw new IOException("Kart çok küçük");
+        java.util.TreeSet<Long> set = new java.util.TreeSet<>();
+        int n = 512;
+        java.util.Random rnd = new java.util.Random();
+        for (int i = 0; i < n; i++) {
+            long base = (count - 1) * i / (n - 1);
+            long jitter = i == 0 || i == n - 1 ? 0 : (long) (rnd.nextDouble() * (count / n / 2));
+            set.add(Math.max(64, Math.min(count - 1, base + jitter)));
+        }
+        // 2'nin kuvveti sınırları (sahte kartlar çoğu zaman burada başa döner)
+        for (long g = 1L << 30; g / bs < count; g <<= 1) {
+            long l = g / bs;
+            set.add(Math.min(count - 1, l));
+            if (l > 1) set.add(l - 1);
+        }
+        Long[] pos = set.toArray(new Long[0]);
+        byte[][] orig = new byte[pos.length][];
+        boolean[] readFail = new boolean[pos.length];
+        long session = rnd.nextLong();
+        long total = pos.length * 3L;
+        long done = 0;
+        byte[] buf = new byte[bs];
+        // 1) asıl içerikleri sakla
+        for (int i = 0; i < pos.length; i++) {
+            check(c);
+            try {
+                dev.read(pos[i], buf, 1);
+                orig[i] = buf.clone();
+            } catch (IOException e) {
+                readFail[i] = true;
+            }
+            if (p != null) p.onProgress(++done * bs, total * bs);
+        }
+        int bad = 0;
+        long firstBad = -1;
+        int writeErr = 0;
+        try {
+            // 2) işaretleri yaz (bu aşamadan sonra iptal edilmez: önce geri yükleme yapılır)
+            for (int i = 0; i < pos.length; i++) {
+                if (readFail[i]) continue;
+                marker(buf, pos[i], session);
+                try {
+                    dev.write(pos[i], buf, 1);
+                } catch (IOException e) {
+                    writeErr++;
+                }
+                if (p != null) p.onProgress(++done * bs, total * bs);
+            }
+            if (dev instanceof UsbMassStorage) ((UsbMassStorage) dev).flush();
+            // 3) geri oku ve karşılaştır
+            byte[] want = new byte[bs];
+            for (int i = 0; i < pos.length; i++) {
+                boolean ok;
+                if (readFail[i]) {
+                    ok = false;
+                } else {
+                    try {
+                        dev.read(pos[i], buf, 1);
+                        marker(want, pos[i], session);
+                        ok = java.util.Arrays.equals(buf, want);
+                    } catch (IOException e) {
+                        ok = false;
+                    }
+                }
+                if (!ok) {
+                    bad++;
+                    if (firstBad < 0) firstBad = pos[i];
+                }
+                if (p != null) p.onProgress(++done * bs, total * bs);
+            }
+        } finally {
+            // 4) asıl içerikleri geri yaz
+            for (int i = 0; i < pos.length; i++) {
+                if (orig[i] == null) continue;
+                try {
+                    dev.write(pos[i], orig[i], 1);
+                } catch (IOException ignored) {
+                }
+            }
+            if (dev instanceof UsbMassStorage) ((UsbMassStorage) dev).flush();
+        }
+        long claimed = count * bs;
+        StringBuilder r = new StringBuilder();
+        if (bad == 0) {
+            r.append("✅ Kart gerçek görünüyor.\n\n");
+            r.append("Bildirilen kapasite: ").append(sizeText(claimed)).append('\n');
+            r.append(pos.length).append(" noktanın hepsi doğru okundu (baştan sona).\n\n");
+            r.append("Not: bu hızlı test sahte (kapasitesi şişirilmiş) kartların büyük çoğunluğunu yakalar. ");
+            r.append("Kesin sonuç için kartı biçimlendirip tamamen doldurmak gerekir.");
+        } else {
+            long real = firstBad * bs;
+            r.append("❌ SAHTE ya da BOZUK KART\n\n");
+            r.append("Bildirilen kapasite: ").append(sizeText(claimed)).append('\n');
+            r.append("Gerçek kapasite yaklaşık: ").append(sizeText(real)).append('\n');
+            r.append("Hatalı nokta: ").append(bad).append(" / ").append(pos.length).append('\n');
+            if (writeErr > 0) r.append("Yazma hatası: ").append(writeErr).append('\n');
+            r.append("\nBu kartın ").append(sizeText(real)).append(" sonrasına yazılan veriler kaybolur. ");
+            r.append("Kartta önemli dosya varsa hemen başka yere kopyalayın.");
+        }
+        return r.toString();
+    }
+
+    private static void marker(byte[] b, long lba, long session) {
+        java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(b);
+        bb.put("GMFAKE01".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        bb.putLong(lba);
+        bb.putLong(session);
+        long x = lba * 0x9E3779B97F4A7C15L ^ session;
+        while (bb.remaining() >= 8) {
+            x ^= x << 13;
+            x ^= x >>> 7;
+            x ^= x << 17;
+            bb.putLong(x);
+        }
+        while (bb.hasRemaining()) bb.put((byte) x);
+    }
+
     public static String sizeText(long bytes) {
         if (bytes >= 1000000000L) return String.format(Locale.ROOT, "%.1f GB", bytes / 1e9);
         if (bytes >= 1000000L) return String.format(Locale.ROOT, "%.0f MB", bytes / 1e6);

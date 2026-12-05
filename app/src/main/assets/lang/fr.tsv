@@ -666,3 +666,8 @@ Parola ile	Mot de passe
 Parmak izini kaydet	Enregistrer l'empreinte
 Parmak izi kullanılamıyor: 	Empreinte indisponible : 
 Parmak izi kaydı geçersiz; parolayla açın	Empreinte invalide ; ouvrez avec le mot de passe
+Sahte kart testi	Test de fausse carte
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	Vérifie si la carte a vraiment la capacité annoncée (fausses cartes 1 To / 2 To).\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Aucun fichier effacé : les points testés sont sauvegardés puis réécrits. 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Ne retirez pas la carte pendant le test. Environ 1 minute.
+Başlat	Démarrer

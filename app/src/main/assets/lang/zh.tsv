@@ -668,3 +668,8 @@ Parola ile	使用密码
 Parmak izini kaydet	保存指纹
 Parmak izi kullanılamıyor: 	指纹不可用：
 Parmak izi kaydı geçersiz; parolayla açın	指纹记录无效；请用密码打开
+Sahte kart testi	假卡检测
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	检查存储卡是否真的有标称容量（假 1 TB / 2 TB 卡）。\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	不会删除文件：测试的小区域会先备份，测试后写回。
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	测试期间请勿取出存储卡。约需 1 分钟。
+Başlat	开始

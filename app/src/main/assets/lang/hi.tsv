@@ -667,3 +667,8 @@ Parola ile	पासवर्ड से
 Parmak izini kaydet	फ़िंगरप्रिंट सहेजें
 Parmak izi kullanılamıyor: 	फ़िंगरप्रिंट उपलब्ध नहीं: 
 Parmak izi kaydı geçersiz; parolayla açın	फ़िंगरप्रिंट अमान्य; पासवर्ड से खोलें
+Sahte kart testi	नकली कार्ड जाँच
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	जाँचता है कि कार्ड में वाकई बताई गई क्षमता है (नकली 1 TB / 2 TB कार्ड)।\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	फ़ाइलें नहीं मिटतीं: जाँचे गए छोटे हिस्से पहले सहेजे जाते हैं, फिर वापस लिखे जाते हैं। 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	जाँच के दौरान कार्ड न निकालें। लगभग 1 मिनट लगता है।
+Başlat	शुरू करें

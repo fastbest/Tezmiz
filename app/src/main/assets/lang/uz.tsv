@@ -683,3 +683,8 @@ Parola ile	Parol bilan
 Parmak izini kaydet	Barmoq izini saqlash
 Parmak izi kullanılamıyor: 	Barmoq izi mavjud emas: 
 Parmak izi kaydı geçersiz; parolayla açın	Barmoq izi yaroqsiz; parol bilan oching
+Sahte kart testi	Soxta karta testi
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	Kartada yozilgan hajm haqiqatan borligini tekshiradi (soxta 1 TB / 2 TB kartalar).\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Fayllar o'chirilmaydi: tekshiriladigan kichik joylar avval saqlanadi, keyin qaytariladi. 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Test paytida kartani chiqarmang. Taxminan 1 daqiqa.
+Başlat	Boshlash

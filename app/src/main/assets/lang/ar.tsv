@@ -668,3 +668,8 @@ Parola ile	كلمة المرور
 Parmak izini kaydet	حفظ البصمة
 Parmak izi kullanılamıyor: 	البصمة غير متاحة: 
 Parmak izi kaydı geçersiz; parolayla açın	سجل البصمة غير صالح؛ افتح بكلمة المرور
+Sahte kart testi	اختبار البطاقة المزيفة
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	يتحقق مما إذا كانت سعة البطاقة حقيقية (بطاقات 1 تيرابايت / 2 تيرابايت المزيفة).\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	لا تُحذف الملفات: تُحفظ النقاط المختبرة أولًا ثم تُعاد كتابتها. 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	لا تُخرج البطاقة أثناء الاختبار. يستغرق نحو دقيقة.
+Başlat	ابدأ

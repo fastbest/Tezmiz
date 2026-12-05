@@ -217,6 +217,17 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
+    private void askFakeTest() {
+        if (storage == null) return;
+        new L.Builder(this).setTitle("Sahte kart testi")
+                .setMessage("Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n"
+                        + "Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. "
+                        + "Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.")
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Başlat", (d, w) -> runOp("Sahte kart testi", (s, p, c) -> DiskOps.fakeTest(s, p, c)))
+                .show();
+    }
+
     /** Gezginden seçilen aracı, kart hazır olunca çalıştırır. */
     private void runPendingTool() {
         String t = pendingTool;
@@ -229,6 +240,7 @@ public class MainActivity extends Activity {
             case "wipe": askWipe(); break;
             case "bench": runOp("Hız ölçülüyor", (s, p, c) -> DiskOps.benchmark(s, p, c)); break;
             case "info": showInfo(); break;
+            case "fake": askFakeTest(); break;
             case "windows": pickIso(); break;
             case "parts": askPartitions(); break;
             case "ps2": pickPs2(); break;
@@ -277,12 +289,13 @@ public class MainActivity extends Activity {
         Button backup = tool(R.drawable.ic_tool_backup, "Yedek al");
         Button wipe = tool(R.drawable.ic_tool_wipe, "Sil");
         Button bench = tool(R.drawable.ic_tool_speed, "Hız testi");
+        Button fake = tool(R.drawable.ic_check, "Sahte kart testi");
         Button info = tool(R.drawable.ic_t_info, "Kart bilgisi");
         Button parts = tool(R.drawable.ic_tool_parts, "Bölüm sihirbazı");
         Button ps2 = tool(R.drawable.ic_tool_game, "PS2 oyunu ekle");
         Button windows = tool(R.drawable.ic_tool_setup, "Windows kurulum kartı (ISO)");
         Button files = tool(R.drawable.ic_folder, "Dosyalar");
-        Button[] order = {format, image, backup, wipe, bench, info, parts, ps2, windows, files};
+        Button[] order = {format, image, backup, wipe, bench, fake, info, parts, ps2, windows, files};
         for (int i = 0; i < order.length; i += 2) {
             LinearLayout row = new LinearLayout(this);
             for (int k = i; k < i + 2; k++) {
@@ -293,7 +306,7 @@ public class MainActivity extends Activity {
             }
             grid.addView(row);
         }
-        tools = new Button[]{files, format, image, backup, wipe, bench, info, windows, parts, ps2};
+        tools = new Button[]{files, format, image, backup, wipe, bench, fake, info, windows, parts, ps2};
 
         format.setOnClickListener(v -> askFormat());
         image.setOnClickListener(v -> pickImage());
@@ -301,6 +314,7 @@ public class MainActivity extends Activity {
         wipe.setOnClickListener(v -> askWipe());
         bench.setOnClickListener(v -> runOp("Hız ölçülüyor", (s, p, c) -> DiskOps.benchmark(s, p, c)));
         info.setOnClickListener(v -> showInfo());
+        fake.setOnClickListener(v -> askFakeTest());
         windows.setOnClickListener(v -> pickIso());
         files.setOnClickListener(v -> openFiles());
         parts.setOnClickListener(v -> askPartitions());

@@ -685,3 +685,8 @@ Parola ile	Пароль
 Parmak izini kaydet	Сохранить отпечаток
 Parmak izi kullanılamıyor: 	Отпечаток недоступен: 
 Parmak izi kaydı geçersiz; parolayla açın	Отпечаток недействителен; откройте паролем
+Sahte kart testi	Проверка на подделку
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	Проверяет, действительно ли у карты заявленный объём (поддельные карты на 1 ТБ / 2 ТБ).\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Файлы не удаляются: проверяемые участки сохраняются и затем записываются обратно. 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Не извлекайте карту во время проверки. Около 1 минуты.
+Başlat	Начать

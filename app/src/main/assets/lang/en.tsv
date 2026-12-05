@@ -682,3 +682,8 @@ Parola ile	Use password
 Parmak izini kaydet	Save fingerprint
 Parmak izi kullanılamıyor: 	Fingerprint unavailable: 
 Parmak izi kaydı geçersiz; parolayla açın	Fingerprint record invalid; open with password
+Sahte kart testi	Fake card test
+Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 1 TB / 2 TB kartlar).\n\n	Checks whether the card really has the capacity it claims (fake 1 TB / 2 TB cards).\n\n
+Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Files are not erased: the small tested spots are saved first and written back afterwards. 
+Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Do not remove the card during the test. It takes about 1 minute.
+Başlat	Start
