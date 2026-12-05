@@ -673,3 +673,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	不会删除文件：测试的小区域会先备份，测试后写回。
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	测试期间请勿取出存储卡。约需 1 分钟。
 Başlat	开始
+Temizlik	清理
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	重复文件、空文件夹、已安装的 APK…
+Temizlik taraması	清理扫描
+Taranıyor: 	正在扫描：
+Yinelenenler karşılaştırılıyor: 	正在比较重复文件：
+Temizlik sonuçları	清理结果
+Gruba basılı tut: hepsini işaretle • sonra Sil	长按分组：全选 • 然后删除
+Yinelenen dosyalar (en eskisi hariç)	重复文件（保留最早的）
+Zaten kurulu APK dosyaları	已安装的 APK 文件
+Küçük resim önbelleği (.thumbnails)	缩略图缓存 (.thumbnails)
+90 günden eski indirilenler	超过 90 天的下载
+Çok büyük dosyalar (500 MB+)	超大文件 (500 MB+)
+Boş klasörler	空文件夹
+Temizlenecek bir şey bulunamadı	没有可清理的内容
+Yinelenen dosyalar	重复文件
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	个项目已选中；用删除移到回收站

@@ -672,3 +672,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	फ़ाइलें नहीं मिटतीं: जाँचे गए छोटे हिस्से पहले सहेजे जाते हैं, फिर वापस लिखे जाते हैं। 
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	जाँच के दौरान कार्ड न निकालें। लगभग 1 मिनट लगता है।
 Başlat	शुरू करें
+Temizlik	सफ़ाई
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	डुप्लिकेट, खाली फ़ोल्डर, इंस्टॉल APK…
+Temizlik taraması	सफ़ाई स्कैन
+Taranıyor: 	स्कैन हो रहा है: 
+Yinelenenler karşılaştırılıyor: 	डुप्लिकेट की तुलना: 
+Temizlik sonuçları	सफ़ाई परिणाम
+Gruba basılı tut: hepsini işaretle • sonra Sil	समूह को लंबा दबाएँ: सब चुनें • फिर हटाएँ
+Yinelenen dosyalar (en eskisi hariç)	डुप्लिकेट फ़ाइलें (सबसे पुरानी छोड़कर)
+Zaten kurulu APK dosyaları	पहले से इंस्टॉल APK फ़ाइलें
+Küçük resim önbelleği (.thumbnails)	थंबनेल कैश (.thumbnails)
+90 günden eski indirilenler	90 दिन से पुराने डाउनलोड
+Çok büyük dosyalar (500 MB+)	बहुत बड़ी फ़ाइलें (500 MB+)
+Boş klasörler	खाली फ़ोल्डर
+Temizlenecek bir şey bulunamadı	साफ़ करने को कुछ नहीं
+Yinelenen dosyalar	डुप्लिकेट फ़ाइलें
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	आइटम चुने गए; हटाएँ से रीसायकल बिन में भेजें

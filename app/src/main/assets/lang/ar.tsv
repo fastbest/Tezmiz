@@ -673,3 +673,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	لا تُحذف الملفات: تُحفظ النقاط المختبرة أولًا ثم تُعاد كتابتها. 
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	لا تُخرج البطاقة أثناء الاختبار. يستغرق نحو دقيقة.
 Başlat	ابدأ
+Temizlik	التنظيف
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	ملفات مكررة، مجلدات فارغة، APK مثبتة…
+Temizlik taraması	فحص التنظيف
+Taranıyor: 	جارٍ الفحص: 
+Yinelenenler karşılaştırılıyor: 	جارٍ مقارنة المكررات: 
+Temizlik sonuçları	نتائج التنظيف
+Gruba basılı tut: hepsini işaretle • sonra Sil	اضغط مطولًا على مجموعة: تحديد الكل • ثم حذف
+Yinelenen dosyalar (en eskisi hariç)	ملفات مكررة (عدا الأقدم)
+Zaten kurulu APK dosyaları	ملفات APK مثبتة بالفعل
+Küçük resim önbelleği (.thumbnails)	ذاكرة الصور المصغرة (.thumbnails)
+90 günden eski indirilenler	تنزيلات أقدم من 90 يومًا
+Çok büyük dosyalar (500 MB+)	ملفات كبيرة جدًا (500 ميغابايت+)
+Boş klasörler	مجلدات فارغة
+Temizlenecek bir şey bulunamadı	لا يوجد ما يُنظَّف
+Yinelenen dosyalar	ملفات مكررة
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	عناصر محددة؛ استخدم حذف لنقلها إلى السلة

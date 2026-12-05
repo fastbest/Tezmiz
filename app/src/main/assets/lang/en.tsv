@@ -687,3 +687,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Files are not erased: the small tested spots are saved first and written back afterwards. 
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Do not remove the card during the test. It takes about 1 minute.
 Başlat	Start
+Temizlik	Cleanup
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	Duplicates, empty folders, installed APKs…
+Temizlik taraması	Cleanup scan
+Taranıyor: 	Scanning: 
+Yinelenenler karşılaştırılıyor: 	Comparing duplicates: 
+Temizlik sonuçları	Cleanup results
+Gruba basılı tut: hepsini işaretle • sonra Sil	Long-press a group: select all • then Delete
+Yinelenen dosyalar (en eskisi hariç)	Duplicate files (except the oldest)
+Zaten kurulu APK dosyaları	APK files already installed
+Küçük resim önbelleği (.thumbnails)	Thumbnail cache (.thumbnails)
+90 günden eski indirilenler	Downloads older than 90 days
+Çok büyük dosyalar (500 MB+)	Very large files (500 MB+)
+Boş klasörler	Empty folders
+Temizlenecek bir şey bulunamadı	Nothing to clean
+Yinelenen dosyalar	Duplicate files
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	items selected; use Delete to move them to the recycle bin

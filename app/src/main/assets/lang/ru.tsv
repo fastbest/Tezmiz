@@ -690,3 +690,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Файлы не удаляются: проверяемые участки сохраняются и затем записываются обратно. 
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Не извлекайте карту во время проверки. Около 1 минуты.
 Başlat	Начать
+Temizlik	Очистка
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	Дубликаты, пустые папки, установленные APK…
+Temizlik taraması	Поиск мусора
+Taranıyor: 	Сканирование: 
+Yinelenenler karşılaştırılıyor: 	Сравнение дубликатов: 
+Temizlik sonuçları	Результаты очистки
+Gruba basılı tut: hepsini işaretle • sonra Sil	Долгое нажатие на группу: выбрать всё • затем Удалить
+Yinelenen dosyalar (en eskisi hariç)	Дубликаты (кроме самого старого)
+Zaten kurulu APK dosyaları	Уже установленные APK
+Küçük resim önbelleği (.thumbnails)	Кэш миниатюр (.thumbnails)
+90 günden eski indirilenler	Загрузки старше 90 дней
+Çok büyük dosyalar (500 MB+)	Очень большие файлы (500 МБ+)
+Boş klasörler	Пустые папки
+Temizlenecek bir şey bulunamadı	Нечего очищать
+Yinelenen dosyalar	Дубликаты
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	объектов выбрано; удалите их в корзину

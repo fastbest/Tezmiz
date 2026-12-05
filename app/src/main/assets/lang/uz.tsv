@@ -688,3 +688,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Fayllar o'chirilmaydi: tekshiriladigan kichik joylar avval saqlanadi, keyin qaytariladi. 
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Test paytida kartani chiqarmang. Taxminan 1 daqiqa.
 Başlat	Boshlash
+Temizlik	Tozalash
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	Takroriy fayllar, bo'sh jildlar, o'rnatilgan APK…
+Temizlik taraması	Tozalash tekshiruvi
+Taranıyor: 	Tekshirilmoqda: 
+Yinelenenler karşılaştırılıyor: 	Takroriylar solishtirilmoqda: 
+Temizlik sonuçları	Tozalash natijalari
+Gruba basılı tut: hepsini işaretle • sonra Sil	Guruhni bosib turing: hammasini belgilash • keyin O'chirish
+Yinelenen dosyalar (en eskisi hariç)	Takroriy fayllar (eng eskisidan tashqari)
+Zaten kurulu APK dosyaları	Allaqachon o'rnatilgan APK fayllar
+Küçük resim önbelleği (.thumbnails)	Kichik rasm keshi (.thumbnails)
+90 günden eski indirilenler	90 kundan eski yuklanmalar
+Çok büyük dosyalar (500 MB+)	Juda katta fayllar (500 MB+)
+Boş klasörler	Bo'sh jildlar
+Temizlenecek bir şey bulunamadı	Tozalanadigan narsa topilmadi
+Yinelenen dosyalar	Takroriy fayllar
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	ta element belgilandi; O'chirish bilan savatga tashlang

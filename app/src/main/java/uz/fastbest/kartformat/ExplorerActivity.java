@@ -2223,6 +2223,10 @@ public class ExplorerActivity extends Activity {
         out.add(special("recent", K_GROUP, R.drawable.ic_clock, "Son dosyalar", null));
         out.add(special("apps", K_GROUP, R.drawable.ic_apps, "Uygulama yöneticisi", null));
         out.add(special("trash", K_GROUP, R.drawable.ic_t_delete, "Çöp kutusu", "Uzun bas: geri yükle"));
+        TNode clean = special("clean", K_ACTION, R.drawable.ic_t_analysis, "Temizlik",
+                "Yinelenen dosyalar, boş klasörler, kurulu APK'lar…");
+        clean.action = this::runCleanup;
+        out.add(clean);
         out.add(special("ftp", K_GROUP, R.drawable.ic_lan, "FTP", null));
         out.add(special("lan", K_GROUP, R.drawable.ic_network, "LAN", null));
         out.add(special("web", K_GROUP, R.drawable.ic_cloud, "Web depolama", null));
@@ -3332,8 +3336,8 @@ public class ExplorerActivity extends Activity {
     }
 
     private void askShownRoots() {
-        final String[] keys = {"fav", "cats", "recent", "apps", "trash", "ftp", "lan", "web", "wifi", "vault", "tools"};
-        String[] names = {"Sık kullanılanlar", "Kategoriler", "Son dosyalar", "Uygulama yöneticisi", "Çöp kutusu", "FTP", "LAN", "Web depolama",
+        final String[] keys = {"fav", "cats", "recent", "apps", "trash", "clean", "ftp", "lan", "web", "wifi", "vault", "tools"};
+        String[] names = {"Sık kullanılanlar", "Kategoriler", "Son dosyalar", "Uygulama yöneticisi", "Çöp kutusu", "Temizlik", "FTP", "LAN", "Web depolama",
                 "WiFi dosya paylaşımı", "Kasa", "USB kart araçları"};
         final Set<String> hid = new HashSet<>(Arrays.asList(prefs.getString("hiddenRoots", "").split(",")));
         final boolean[] on = new boolean[keys.length];
@@ -4154,6 +4158,188 @@ public class ExplorerActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- arama / sıralama / menü
+
+    // ---------------------------------------------------------------- temizlik
+
+    /** Dahili depolamayı tarar; silinebilecekleri gruplar halinde gösterir (kendisi bir şey silmez). */
+    private void runCleanup() {
+        if (!hasStorageAccess()) {
+            toast("Dosya erişim izni gerekli");
+            return;
+        }
+        final Pane p = panes[active];
+        final List<File> empty = new ArrayList<>();
+        final List<List<File>> dups = new ArrayList<>();
+        final List<File> thumbs = new ArrayList<>();
+        final List<File> apks = new ArrayList<>();
+        final List<File> oldDl = new ArrayList<>();
+        final List<File> big = new ArrayList<>();
+        runOp("Temizlik taraması", (pr, c) -> {
+            File root = internal.rootFile();
+            Map<Long, List<File>> bySize = new HashMap<>();
+            long now = System.currentTimeMillis();
+            String dl = new File(root, "Download").getAbsolutePath() + "/";
+            java.util.ArrayDeque<File> stack = new java.util.ArrayDeque<>();
+            stack.push(root);
+            int seen = 0;
+            while (!stack.isEmpty()) {
+                if (c.isCancelled()) throw new DiskOps.CancelledException();
+                File d = stack.pop();
+                String dp = d.getAbsolutePath();
+                if (dp.endsWith("/Android/data") || dp.endsWith("/Android/obb") || d.getName().equals(TRASH)) continue;
+                File[] kids = d.listFiles();
+                if (kids == null) continue;
+                if (kids.length == 0 && !d.equals(root)) {
+                    empty.add(d);
+                    continue;
+                }
+                for (File f : kids) {
+                    if (f.isDirectory()) {
+                        if (f.getName().equals(".thumbnails")) {
+                            File[] t = f.listFiles();
+                            if (t != null) for (File x : t) if (x.isFile()) thumbs.add(x);
+                            continue;
+                        }
+                        stack.push(f);
+                        continue;
+                    }
+                    if (++seen % 500 == 0) status(L.t("Taranıyor: ") + seen);
+                    long len = f.length();
+                    String name = f.getName().toLowerCase(Locale.ROOT);
+                    if (name.endsWith(".apk")) apks.add(f);
+                    if (f.getAbsolutePath().startsWith(dl) && now - f.lastModified() > 90L * 86400_000L) oldDl.add(f);
+                    if (len >= 500L << 20) big.add(f);
+                    if (len >= 64 * 1024) bySize.computeIfAbsent(len, k -> new ArrayList<>()).add(f);
+                }
+            }
+            // yinelenenler: aynı boyut → baş+son 64 KB özeti → (≤256 MB ise) tam MD5
+            int groups = 0;
+            for (List<File> same : bySize.values()) {
+                if (same.size() < 2) continue;
+                if (c.isCancelled()) throw new DiskOps.CancelledException();
+                Map<String, List<File>> byQuick = new HashMap<>();
+                for (File f : same) {
+                    String h = quickHash(f, false);
+                    if (h != null) byQuick.computeIfAbsent(h, k -> new ArrayList<>()).add(f);
+                }
+                for (List<File> q : byQuick.values()) {
+                    if (q.size() < 2) continue;
+                    if (q.get(0).length() <= 256L << 20) {
+                        Map<String, List<File>> byFull = new HashMap<>();
+                        for (File f : q) {
+                            String h = quickHash(f, true);
+                            if (h != null) byFull.computeIfAbsent(h, k -> new ArrayList<>()).add(f);
+                        }
+                        for (List<File> fl : byFull.values()) if (fl.size() > 1) dups.add(fl);
+                    } else {
+                        dups.add(q);
+                    }
+                    if (++groups % 20 == 0) status(L.t("Yinelenenler karşılaştırılıyor: ") + groups);
+                }
+            }
+            // kurulu APK'lar: aynı ya da daha yeni sürümü yüklü olanlar
+            android.content.pm.PackageManager pm = getPackageManager();
+            for (int i = apks.size() - 1; i >= 0; i--) {
+                boolean installed = false;
+                try {
+                    android.content.pm.PackageInfo ai = pm.getPackageArchiveInfo(apks.get(i).getAbsolutePath(), 0);
+                    if (ai != null) {
+                        android.content.pm.PackageInfo ii = pm.getPackageInfo(ai.packageName, 0);
+                        long av = Build.VERSION.SDK_INT >= 28 ? ai.getLongVersionCode() : ai.versionCode;
+                        long iv = Build.VERSION.SDK_INT >= 28 ? ii.getLongVersionCode() : ii.versionCode;
+                        installed = iv >= av;
+                    }
+                } catch (Exception ignored) {
+                }
+                if (!installed) apks.remove(i);
+            }
+            return null;
+        }, () -> {
+            TNode g = special("clean", K_GROUP, R.drawable.ic_t_analysis, "Temizlik sonuçları",
+                    L.t("Gruba basılı tut: hepsini işaretle • sonra Sil"));
+            g.temp = true;
+            g.expanded = true;
+            g.onLong = () -> {
+                for (Pane q : panes) {
+                    q.roots.remove(g);
+                    q.refresh();
+                }
+            };
+            long dupBytes = 0;
+            List<File> dupExtra = new ArrayList<>();
+            for (List<File> grp : dups) {
+                grp.sort((a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+                for (int i = 1; i < grp.size(); i++) {
+                    dupExtra.add(grp.get(i));
+                    dupBytes += grp.get(i).length();
+                }
+            }
+            addCleanGroup(p, g, "dup", "Yinelenen dosyalar (en eskisi hariç)", dupExtra, R.drawable.ic_t_copy);
+            addCleanGroup(p, g, "apk", "Zaten kurulu APK dosyaları", apks, R.drawable.ic_file_apk);
+            addCleanGroup(p, g, "thumb", "Küçük resim önbelleği (.thumbnails)", thumbs, R.drawable.ic_file_image);
+            addCleanGroup(p, g, "old", "90 günden eski indirilenler", oldDl, R.drawable.ic_clock);
+            addCleanGroup(p, g, "big", "Çok büyük dosyalar (500 MB+)", big, R.drawable.ic_t_analysis);
+            addCleanGroup(p, g, "empty", "Boş klasörler", empty, R.drawable.ic_folder);
+            if (g.children.isEmpty()) {
+                snack(L.t("Temizlenecek bir şey bulunamadı"), null, null);
+                return;
+            }
+            addTempGroup(p, g);
+            if (dupBytes > 0) snack(L.t("Yinelenen dosyalar") + ": " + DiskOps.sizeText(dupBytes), null, null);
+        });
+    }
+
+    private void addCleanGroup(final Pane p, final TNode root, String key, String title, List<File> files, int icon) {
+        if (files.isEmpty()) return;
+        long total = 0;
+        for (File f : files) total += f.length();
+        final TNode g = special("clean:" + key, K_GROUP, icon, title,
+                files.size() + " • " + DiskOps.sizeText(total));
+        g.parent = root;
+        g.depth = 1;
+        for (File f : files) {
+            TNode t = fileNode(g, fsFor(f).node(f));
+            t.path = f.getParent();
+            g.children.add(t);
+        }
+        g.onLong = () -> {
+            for (TNode k : g.children) if (k.fileish()) p.selected.add(k);
+            if (!g.expanded) {
+                g.expanded = true;
+            }
+            p.current = g;
+            p.refresh();
+            snack(g.children.size() + " " + L.t("öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz"), null, null);
+        };
+        root.children.add(g);
+    }
+
+    /** full=false: boyut + ilk/son 64 KB özeti; full=true: tam MD5. */
+    private static String quickHash(File f, boolean full) {
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "r")) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+            byte[] buf = new byte[65536];
+            long len = raf.length();
+            if (full) {
+                int n;
+                while ((n = raf.read(buf)) > 0) md.update(buf, 0, n);
+            } else {
+                int n = raf.read(buf);
+                if (n > 0) md.update(buf, 0, n);
+                if (len > 131072) {
+                    raf.seek(len - 65536);
+                    n = raf.read(buf);
+                    if (n > 0) md.update(buf, 0, n);
+                }
+                md.update(Long.toString(len).getBytes());
+            }
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format(Locale.ROOT, "%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     private void addTempGroup(Pane p, TNode g) {
         for (int i = p.roots.size() - 1; i >= 0; i--) {

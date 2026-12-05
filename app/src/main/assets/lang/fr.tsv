@@ -671,3 +671,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	Aucun fichier effacé : les points testés sont sauvegardés puis réécrits. 
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	Ne retirez pas la carte pendant le test. Environ 1 minute.
 Başlat	Démarrer
+Temizlik	Nettoyage
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	Doublons, dossiers vides, APK installés…
+Temizlik taraması	Analyse de nettoyage
+Taranıyor: 	Analyse : 
+Yinelenenler karşılaştırılıyor: 	Comparaison des doublons : 
+Temizlik sonuçları	Résultats du nettoyage
+Gruba basılı tut: hepsini işaretle • sonra Sil	Appui long sur un groupe : tout cocher • puis Supprimer
+Yinelenen dosyalar (en eskisi hariç)	Doublons (sauf le plus ancien)
+Zaten kurulu APK dosyaları	APK déjà installés
+Küçük resim önbelleği (.thumbnails)	Cache des miniatures (.thumbnails)
+90 günden eski indirilenler	Téléchargements de plus de 90 jours
+Çok büyük dosyalar (500 MB+)	Très gros fichiers (500 Mo+)
+Boş klasörler	Dossiers vides
+Temizlenecek bir şey bulunamadı	Rien à nettoyer
+Yinelenen dosyalar	Doublons
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	éléments cochés ; utilisez Supprimer pour la corbeille

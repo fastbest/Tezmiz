@@ -671,3 +671,19 @@ Kartın gerçekten yazdığı kadar yer olup olmadığını kontrol eder (sahte 
 Dosyalar silinmez: test edilen küçük noktalar önce saklanır, sonra geri yazılır. 	No se borran archivos: los puntos probados se guardan antes y se restauran después. 
 Test sırasında kartı çıkarmayın. Yaklaşık 1 dakika sürer.	No retires la tarjeta durante la prueba. Tarda 1 minuto aprox.
 Başlat	Iniciar
+Temizlik	Limpieza
+Yinelenen dosyalar, boş klasörler, kurulu APK'lar…	Duplicados, carpetas vacías, APK instalados…
+Temizlik taraması	Análisis de limpieza
+Taranıyor: 	Analizando: 
+Yinelenenler karşılaştırılıyor: 	Comparando duplicados: 
+Temizlik sonuçları	Resultados de limpieza
+Gruba basılı tut: hepsini işaretle • sonra Sil	Mantén pulsado un grupo: marcar todo • luego Eliminar
+Yinelenen dosyalar (en eskisi hariç)	Duplicados (excepto el más antiguo)
+Zaten kurulu APK dosyaları	APK ya instalados
+Küçük resim önbelleği (.thumbnails)	Caché de miniaturas (.thumbnails)
+90 günden eski indirilenler	Descargas de más de 90 días
+Çok büyük dosyalar (500 MB+)	Archivos muy grandes (500 MB+)
+Boş klasörler	Carpetas vacías
+Temizlenecek bir şey bulunamadı	Nada que limpiar
+Yinelenen dosyalar	Duplicados
+öğe işaretlendi; Sil ile çöp kutusuna atabilirsiniz	elementos marcados; usa Eliminar para enviarlos a la papelera
