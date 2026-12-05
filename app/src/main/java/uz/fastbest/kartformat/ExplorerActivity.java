@@ -5205,6 +5205,14 @@ public class ExplorerActivity extends Activity {
             scan.depth = parent.depth + 1;
             out.add(scan);
         }
+        if (group.equals("lan") || group.equals("ftp")) {
+            TNode sc = special(group + ":netscan", K_ACTION, R.drawable.ic_search_file, "Ağı tara",
+                    group.equals("lan") ? "Aynı ağdaki bilgisayar ve NAS'ları bul" : "Aynı ağdaki FTP / SFTP sunucularını bul");
+            sc.action = this::scanLan;
+            sc.parent = parent;
+            sc.depth = parent.depth + 1;
+            out.add(sc);
+        }
         final List<FtpFs.Server> list = ftpServers();
         for (int i = 0; i < list.size(); i++) {
             final int idx = i;
@@ -5308,6 +5316,80 @@ public class ExplorerActivity extends Activity {
         }
     }
 
+    private String prefillHost;
+
+    /** Aynı /24 ağında SMB (445), FTP (21), SFTP (22) ve WebDAV/HTTP (5005, 8080) açık cihazları bulur. */
+    private void scanLan() {
+        final String me = WifiShare.address();
+        if (me == null || !me.matches("\\d+\\.\\d+\\.\\d+\\.\\d+")) {
+            toast("WiFi bağlantısı yok");
+            return;
+        }
+        final String base = me.substring(0, me.lastIndexOf('.') + 1);
+        final int[] ports = {445, 21, 22};
+        final List<String[]> found = java.util.Collections.synchronizedList(new ArrayList<>());
+        runOp("Ağ taranıyor: " + base + "0/24", (pr, c) -> {
+            java.util.concurrent.ExecutorService ex = Executors.newFixedThreadPool(48);
+            final java.util.concurrent.atomic.AtomicInteger done = new java.util.concurrent.atomic.AtomicInteger();
+            for (int i = 1; i < 255; i++) {
+                final String host = base + i;
+                if (host.equals(me)) {
+                    done.incrementAndGet();
+                    continue;
+                }
+                ex.execute(() -> {
+                    for (int port : ports) {
+                        if (c.isCancelled()) break;
+                        try (java.net.Socket so = new java.net.Socket()) {
+                            so.connect(new java.net.InetSocketAddress(host, port), 400);
+                            found.add(new String[]{host, String.valueOf(port)});
+                        } catch (IOException ignored) {
+                        }
+                    }
+                    int d = done.incrementAndGet();
+                    pr.onProgress(d, 254);
+                });
+            }
+            ex.shutdown();
+            try {
+                ex.awaitTermination(60, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+            ex.shutdownNow();
+            // ad çözümle (en çok 1 sn)
+            for (String[] f : found) {
+                try {
+                    String n = java.net.InetAddress.getByName(f[0]).getCanonicalHostName();
+                    f[0] = n.equals(f[0]) ? f[0] : f[0] + "|" + n;
+                } catch (Exception ignored) {
+                }
+            }
+            return found.isEmpty() ? "Ağda paylaşım bulunamadı" : null;
+        }, () -> {
+            if (found.isEmpty()) return;
+            List<String[]> sorted = new ArrayList<>(found);
+            sorted.sort((a, b) -> {
+                String[] x = a[0].split("\\|")[0].split("\\."), y = b[0].split("\\|")[0].split("\\.");
+                return Integer.compare(Integer.parseInt(x[3]), Integer.parseInt(y[3]));
+            });
+            final String[] names = new String[sorted.size()];
+            final List<String[]> fin = sorted;
+            for (int i = 0; i < names.length; i++) {
+                String[] parts = sorted.get(i)[0].split("\\|");
+                String port = sorted.get(i)[1];
+                String kind = port.equals("445") ? "SMB (Windows / NAS)" : port.equals("21") ? "FTP" : "SFTP (SSH)";
+                names[i] = parts[0] + (parts.length > 1 ? "  (" + parts[1] + ")" : "") + "\n" + kind;
+            }
+            new L.Builder(this).setTitle(L.t("Bulunan cihazlar") + " (" + names.length + ")")
+                    .setItems(names, (d, w) -> {
+                        String host = fin.get(w)[0].split("\\|")[0];
+                        String port = fin.get(w)[1];
+                        prefillHost = host;
+                        editFtp(-1, port.equals("445") ? "smb" : port.equals("22") ? "sftp" : "ftp");
+                    }).show();
+        });
+    }
+
     private void editFtp(final int idx, final String defType) {
         final List<FtpFs.Server> list = ftpServers();
         final FtpFs.Server s = idx >= 0 ? list.get(idx) : new FtpFs.Server();
@@ -5317,6 +5399,11 @@ public class ExplorerActivity extends Activity {
                     : defType.equals("wifi") ? 8080 : defType.equals("sftp") ? 22 : 21;
             if (defType.equals("smb")) s.user = "guest";
             if (defType.equals("wifi")) s.user = "";
+            if (prefillHost != null) {
+                s.host = prefillHost;
+                s.name = prefillHost;
+                prefillHost = null;
+            }
         }
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
