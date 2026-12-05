@@ -77,7 +77,18 @@ public final class Theme {
         boolean glass = sp.getBoolean("cam", DEF_CAM);
         float scale = sp.getFloat("yazi", 1f);
         boolean light = t == 1 || (t == 0 && !nightSys);
-        String key = light + "/" + glass + "/" + sw + "/" + scale;
+        boolean dyn = sp.getBoolean("dinamik", false) && Build.VERSION.SDK_INT >= 31;
+        boolean amoled = sp.getBoolean("amoled", false) && !light;
+        int dynA = 0, dynB = 0;
+        if (dyn) {
+            try {
+                dynA = c.getColor(android.R.color.system_accent1_500);
+                dynB = c.getColor(android.R.color.system_accent3_500);
+            } catch (RuntimeException e) {
+                dyn = false;
+            }
+        }
+        String key = light + "/" + glass + "/" + sw + "/" + scale + "/" + dyn + dynA + "/" + amoled;
         if (key.equals(loadedKey)) return;
         loadedKey = key;
         stamp++;
@@ -94,10 +105,14 @@ public final class Theme {
             TXT = 0xFFFFFFFF; SUB = 0xFFAAAAAA; ICON = 0xFFBDBDBD; LINE = 0xFF2A2A2A;
             ROW = 0xFF2A2A2A; DIM = 0xFF8A8A8A; TRACK = 0xFF4A4A4A; FIELD = 0xFF2E2E2E; OUTLINE = 0xFF4A4A4A;
         }
-        ACCENT = col(SWATCHES[sw][1]);
+        ACCENT = dyn ? dynA : col(SWATCHES[sw][1]);
+        if (amoled && !GLASS) {
+            BG = 0xFF000000; BAR = 0xFF000000; SURF = 0xFF121212; ROW = 0xFF141414;
+            FIELD = 0xFF1A1A1A; LINE = 0xFF1C1C1C;
+        }
         if (GLASS) {
-            int base = LIGHT ? col("#F1F3F9") : col("#171A2B");
-            int second = col(SWATCHES[(sw + 2) % SWATCHES.length][1]);
+            int base = LIGHT ? col("#F1F3F9") : amoled ? 0xFF000000 : col("#171A2B");
+            int second = dyn ? dynB : col(SWATCHES[(sw + 2) % SWATCHES.length][1]);
             G1 = mix(ACCENT, base, LIGHT ? 0.45f : 0.50f);
             G2 = mix(ACCENT, base, LIGHT ? 0.10f : 0.12f);
             G3 = mix(second, base, LIGHT ? 0.35f : 0.38f);

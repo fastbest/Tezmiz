@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -160,6 +161,19 @@ public class AppearanceActivity extends Activity {
         name.setPadding(dp(2), dp(8), 0, 0);
         body.addView(name);
 
+        if (Build.VERSION.SDK_INT >= 31) {
+            body.addView(switchRow("Renkleri duvar kâğıdından al (Material You)", sp.getBoolean("dinamik", false), on -> {
+                sp.edit().putBoolean("dinamik", on).commit();
+                changed();
+            }));
+        }
+        if (!Theme.LIGHT) {
+            body.addView(switchRow("Saf siyah (AMOLED, şarjı korur)", sp.getBoolean("amoled", false), on -> {
+                sp.edit().putBoolean("amoled", on).commit();
+                changed();
+            }));
+        }
+
         body.addView(label("Yazı boyutu", R.drawable.ic_textsize));
         int zsel = 1;
         float cur = sp.getFloat("yazi", 1f);
@@ -176,6 +190,23 @@ public class AppearanceActivity extends Activity {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(MP, 0, 1));
         setContentView(root);
+    }
+
+    private interface BoolCb {
+        void on(boolean v);
+    }
+
+    private View switchRow(String title, boolean on, BoolCb cb) {
+        android.widget.Switch sw = new android.widget.Switch(this);
+        sw.setText(L.t(title));
+        sw.setTextColor(Theme.TXT);
+        sw.setTextSize(14);
+        sw.setChecked(on);
+        sw.setPadding(0, dp(10), 0, dp(4));
+        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(on ? Theme.ACCENT : Theme.DIM));
+        sw.setTrackTintList(android.content.res.ColorStateList.valueOf(Theme.alpha(on ? Theme.ACCENT : Theme.DIM, 0x66)));
+        sw.setOnCheckedChangeListener((b, v) -> cb.on(v));
+        return sw;
     }
 
     private View label(String s, int icon) {

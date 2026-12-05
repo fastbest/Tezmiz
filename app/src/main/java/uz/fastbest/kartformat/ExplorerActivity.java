@@ -2388,12 +2388,167 @@ public class ExplorerActivity extends Activity {
         if (v != null && v.dir) {
             items.add(new Object[]{R.drawable.ic_t_star, "Sık kullanılanlara ekle", (Runnable) this::addFavorite});
         }
+        if (v != null && !multi && v.fs.localFile(v) != null) {
+            final File lf = v.fs.localFile(v);
+            if (!v.dir && lf.length() > (50L << 20) && v.fs.writable()) {
+                items.add(new Object[]{R.drawable.ic_t_zip, "Parçalara böl", (Runnable) () -> askSplit(lf)});
+            }
+            if (!v.dir && lf.getName().matches("(?i).*\\.0*1$")) {
+                items.add(new Object[]{R.drawable.ic_t_extract, "Parçaları birleştir", (Runnable) () -> mergeParts(lf)});
+            }
+            if (v.dir) {
+                final VNode od = dirOf(other().current);
+                final File of = od == null ? null : od.fs.localFile(od);
+                if (of != null && of.isDirectory() && !of.equals(lf)) {
+                    items.add(new Object[]{R.drawable.ic_t_analysis, "Diğer paneldeki klasörle karşılaştır",
+                            (Runnable) () -> compareDirs(lf, of)});
+                }
+            }
+        }
         if (v != null && !multi && Build.VERSION.SDK_INT >= 26 && v.fs.localFile(v) != null) {
             final File lf = v.fs.localFile(v);
             items.add(new Object[]{R.drawable.ic_phone, "Ana ekrana ekle", (Runnable) () -> pinShortcut(lf, v.name, iconFor(v))});
         }
 
         showIconMenu(multi ? p.selected.size() + " öğe" : n.title, items);
+    }
+
+    // ---------------------------------------------------------------- böl / birleştir / karşılaştır
+
+    private void askSplit(final File f) {
+        final long[] sizes = {100L << 20, 700L << 20, 1L << 30, 2L << 30, (4L << 30) - 1};
+        String[] names = {"100 MB", "700 MB (CD)", "1 GB", "2 GB", "4 GB (FAT32 sınırı)"};
+        new L.Builder(this).setTitle(L.t("Parça boyutu") + " — " + f.getName())
+                .setItems(names, (d, w) -> {
+                    final long part = sizes[w];
+                    final int count = (int) ((f.length() + part - 1) / part);
+                    if (count < 2) {
+                        toast("Dosya bu boyuttan küçük");
+                        return;
+                    }
+                    runOp("Bölünüyor", (pr, c) -> {
+                        byte[] buf = new byte[1 << 20];
+                        long done = 0, total = f.length();
+                        try (InputStream in = new java.io.FileInputStream(f)) {
+                            for (int i = 1; i <= count; i++) {
+                                File out = new File(f.getParentFile(), f.getName() + String.format(Locale.ROOT, ".%03d", i));
+                                long left = Math.min(part, total - done);
+                                try (java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                                    while (left > 0) {
+                                        if (c.isCancelled()) throw new DiskOps.CancelledException();
+                                        int n = in.read(buf, 0, (int) Math.min(buf.length, left));
+                                        if (n <= 0) throw new IOException("Beklenmeyen dosya sonu");
+                                        os.write(buf, 0, n);
+                                        left -= n;
+                                        done += n;
+                                        pr.onProgress(done, total);
+                                    }
+                                }
+                            }
+                        }
+                        return count + " " + L.t("parça oluşturuldu");
+                    }, this::reloadAll);
+                }).show();
+    }
+
+    private void mergeParts(final File first) {
+        final String base = first.getName().replaceFirst("\\.0*1$", "");
+        final String digits = first.getName().substring(base.length() + 1);
+        final List<File> parts = new ArrayList<>();
+        for (int i = 1; ; i++) {
+            String num = String.format(Locale.ROOT, "%0" + digits.length() + "d", i);
+            File p = new File(first.getParentFile(), base + "." + num);
+            if (!p.isFile()) break;
+            parts.add(p);
+        }
+        if (parts.size() < 2) {
+            toast("Diğer parçalar bulunamadı");
+            return;
+        }
+        final File out = new File(first.getParentFile(), base);
+        if (out.exists()) {
+            toast(L.t("Bu adda bir dosya zaten var: ") + base);
+            return;
+        }
+        long total = 0;
+        for (File p : parts) total += p.length();
+        final long ftotal = total;
+        new L.Builder(this).setTitle("Parçaları birleştir")
+                .setMessage(parts.size() + " " + L.t("parça") + " → " + base + " (" + DiskOps.sizeText(total) + ")")
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Birleştir", (d, w) -> runOp("Birleştiriliyor", (pr, c) -> {
+                    byte[] buf = new byte[1 << 20];
+                    long done = 0;
+                    try (java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        for (File p : parts) {
+                            try (InputStream in = new java.io.FileInputStream(p)) {
+                                int n;
+                                while ((n = in.read(buf)) > 0) {
+                                    if (c.isCancelled()) throw new DiskOps.CancelledException();
+                                    os.write(buf, 0, n);
+                                    done += n;
+                                    pr.onProgress(done, ftotal);
+                                }
+                            }
+                        }
+                    } catch (IOException e) {
+                        out.delete();
+                        throw e;
+                    }
+                    return base + " " + L.t("oluşturuldu");
+                }, this::reloadAll)).show();
+    }
+
+    /** İki klasörü ad, boyut ve tarihe göre karşılaştırır (alt klasörler dahil). */
+    private void compareDirs(final File a, final File b) {
+        final List<File> onlyA = new ArrayList<>(), onlyB = new ArrayList<>(), diff = new ArrayList<>();
+        final int[] same = {0};
+        runOp("Karşılaştırılıyor", (pr, c) -> {
+            Map<String, File> ma = new HashMap<>(), mb = new HashMap<>();
+            walkRel(a, "", ma, c);
+            walkRel(b, "", mb, c);
+            for (Map.Entry<String, File> e : ma.entrySet()) {
+                File o = mb.get(e.getKey());
+                if (o == null) onlyA.add(e.getValue());
+                else if (o.length() != e.getValue().length()
+                        || Math.abs(o.lastModified() - e.getValue().lastModified()) > 2000) diff.add(e.getValue());
+                else same[0]++;
+            }
+            for (Map.Entry<String, File> e : mb.entrySet()) if (!ma.containsKey(e.getKey())) onlyB.add(e.getValue());
+            return null;
+        }, () -> {
+            final Pane p = panes[active];
+            TNode g = special("cmp", K_GROUP, R.drawable.ic_t_analysis, L.t("Karşılaştırma") + ": " + a.getName() + " ↔ " + b.getName(),
+                    same[0] + " " + L.t("aynı") + " • " + diff.size() + " " + L.t("farklı") + " • uzun bas: kapat");
+            g.temp = true;
+            g.expanded = true;
+            g.onLong = () -> {
+                for (Pane q : panes) {
+                    q.roots.remove(g);
+                    q.refresh();
+                }
+            };
+            addCleanGroup(p, g, "a", L.t("Yalnız burada") + ": " + a.getName(), onlyA, R.drawable.ic_t_copy);
+            addCleanGroup(p, g, "b", L.t("Yalnız diğerinde") + ": " + b.getName(), onlyB, R.drawable.ic_t_copy);
+            addCleanGroup(p, g, "d", L.t("Farklı (boyut ya da tarih)"), diff, R.drawable.ic_t_rename);
+            if (g.children.isEmpty()) {
+                snack(L.t("Klasörler aynı") + " (" + same[0] + " " + L.t("dosya") + ")", null, null);
+                return;
+            }
+            addTempGroup(p, g);
+        });
+    }
+
+    private void walkRel(File dir, String rel, Map<String, File> out, DiskOps.Cancel c) throws IOException {
+        File[] kids = dir.listFiles();
+        if (kids == null) return;
+        for (File f : kids) {
+            if (c.isCancelled()) throw new DiskOps.CancelledException();
+            String r = rel.isEmpty() ? f.getName() : rel + "/" + f.getName();
+            if (f.isDirectory()) walkRel(f, r, out, c);
+            else out.put(r, f);
+            if (out.size() > 200000) return;
+        }
     }
 
     /** Klasör ya da dosya için ana ekran kısayolu. */
