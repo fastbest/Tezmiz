@@ -625,3 +625,18 @@ Kodlama ile yeniden aç	Reopen with encoding
 Desteklenmiyor	Not supported
 değiştirildi	replaced
 (ilk 4 MB, salt okunur)	(first 4 MB, read-only)
+Paket	Package
+Sürüm	Version
+hayır	no
+aynı sürüm yüklü	same version installed
+güncelleme	update
+eski sürüm	older version
+İmza	Signature
+İzinler	Permissions
+İzinleri göster	Show permissions
+Güncelle	Update
+Kur	Install
+İçine bak	Browse contents
+Yine de kur	Install anyway
+APK okunamadı (bozuk ya da bölünmüş APK olabilir).	Could not read APK (it may be damaged or split).
+APK içi • uzun bas: kapat	Inside APK • long-press: close

@@ -2872,6 +2872,10 @@ public class ExplorerActivity extends Activity {
             browseArchive(f, null);
             return;
         }
+        if (e.equals("apk")) {
+            withLocal(f, this::showApkInfo);
+            return;
+        }
         if ((AUDIO.contains(e) || VIDEO.contains(e)) && local != null) {
             boolean audio = AUDIO.contains(e);
             Set<String> kind = audio ? AUDIO : VIDEO;
@@ -2983,6 +2987,115 @@ public class ExplorerActivity extends Activity {
             if (m != null) return m;
         }
         return "*/*";
+    }
+
+    /** APK ayrıntıları: ad, sürüm, paket, izinler, imza; Kur / İçine bak / Paylaş. */
+    @SuppressWarnings("deprecation")
+    private void showApkInfo(final File apk) {
+        android.content.pm.PackageManager pm = getPackageManager();
+        android.content.pm.PackageInfo pi = null;
+        try {
+            pi = pm.getPackageArchiveInfo(apk.getAbsolutePath(),
+                    android.content.pm.PackageManager.GET_PERMISSIONS | android.content.pm.PackageManager.GET_SIGNATURES);
+        } catch (RuntimeException ignored) {
+        }
+        if (pi == null || pi.applicationInfo == null) {
+            new L.Builder(this).setTitle(apk.getName()).setMessage("APK okunamadı (bozuk ya da bölünmüş APK olabilir).")
+                    .setPositiveButton("Yine de kur", (d, w) -> openExternal(apk, null))
+                    .setNegativeButton("Kapat", null).show();
+            return;
+        }
+        pi.applicationInfo.sourceDir = apk.getAbsolutePath();
+        pi.applicationInfo.publicSourceDir = apk.getAbsolutePath();
+        CharSequence label = pi.applicationInfo.loadLabel(pm);
+        Drawable icon = pi.applicationInfo.loadIcon(pm);
+        long vc = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+        String installed = null;
+        long instCode = -1;
+        try {
+            android.content.pm.PackageInfo ip = pm.getPackageInfo(pi.packageName, 0);
+            installed = ip.versionName;
+            instCode = Build.VERSION.SDK_INT >= 28 ? ip.getLongVersionCode() : ip.versionCode;
+        } catch (Exception ignored) {
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(L.t("Paket")).append(": ").append(pi.packageName).append('\n');
+        sb.append(L.t("Sürüm")).append(": ").append(pi.versionName).append(" (").append(vc).append(")\n");
+        if (installed != null) {
+            String rel = instCode == vc ? L.t("aynı sürüm yüklü") : instCode < vc ? L.t("güncelleme") : L.t("eski sürüm");
+            sb.append(L.t("Yüklü")).append(": ").append(installed).append(" (").append(instCode).append(") — ").append(rel).append('\n');
+        } else {
+            sb.append(L.t("Yüklü")).append(": ").append(L.t("hayır")).append('\n');
+        }
+        if (Build.VERSION.SDK_INT >= 24) sb.append("Android: ").append(pi.applicationInfo.minSdkVersion).append(" – ");
+        else sb.append("Android: ");
+        sb.append(pi.applicationInfo.targetSdkVersion).append(" (min – hedef)\n");
+        sb.append(L.t("Boyut")).append(": ").append(DiskOps.sizeText(apk.length())).append('\n');
+        if (pi.signatures != null && pi.signatures.length > 0) {
+            try {
+                byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(pi.signatures[0].toByteArray());
+                StringBuilder hx = new StringBuilder();
+                for (int i = 0; i < 8; i++) hx.append(String.format(Locale.ROOT, "%02X", h[i])).append(i < 7 ? ":" : "…");
+                sb.append(L.t("İmza")).append(" (SHA-256): ").append(hx).append('\n');
+            } catch (Exception ignored) {
+            }
+        }
+        final String[] perms = pi.requestedPermissions == null ? new String[0] : pi.requestedPermissions;
+        sb.append(L.t("İzinler")).append(": ").append(perms.length);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(18), dp(22), 0);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(icon);
+        head.addView(iv, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        TextView name = label(String.valueOf(label), 19, TEXT);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setPadding(dp(14), 0, 0, 0);
+        head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        box.addView(head);
+        TextView body = label(sb.toString(), 13.5f, MUTED);
+        body.setPadding(0, dp(14), 0, dp(6));
+        body.setTextIsSelectable(true);
+        box.addView(body);
+        if (perms.length > 0) {
+            TextView pl = label(L.t("İzinleri göster"), 14, ORANGE);
+            pl.setPadding(0, dp(8), 0, dp(8));
+            pl.setOnClickListener(v -> {
+                StringBuilder ps = new StringBuilder();
+                for (String pp : perms) ps.append("• ").append(pp.replace("android.permission.", "")).append('\n');
+                new L.Builder(this).setTitle(L.t("İzinler") + " (" + perms.length + ")")
+                        .setMessage(ps.toString()).setPositiveButton("Tamam", null).show();
+            });
+            box.addView(pl);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        new L.Builder(this).setView(sv)
+                .setPositiveButton(installed != null && instCode < vc ? "Güncelle" : "Kur", (d, w) -> openExternal(apk, null))
+                .setNeutralButton("İçine bak", (d, w) -> {
+                    try {
+                        final ZipFs z = new ZipFs(apk);
+                        final TNode g = special("zip:" + apk.getAbsolutePath(), K_VOLUME,
+                                R.drawable.ic_file_apk, z.title(), "APK içi • uzun bas: kapat");
+                        g.node = z.root();
+                        g.temp = true;
+                        g.onLong = () -> {
+                            z.close();
+                            for (Pane q : panes) {
+                                q.roots.remove(g);
+                                q.refresh();
+                            }
+                        };
+                        addTempGroup(panes[active], g);
+                        expand(panes[active], g);
+                    } catch (IOException | RuntimeException ex) {
+                        toast("Açılamadı: " + ex.getMessage());
+                    }
+                })
+                .setNegativeButton("Kapat", null).show();
     }
 
     private void openExternal(File f, String forcedMime) {
