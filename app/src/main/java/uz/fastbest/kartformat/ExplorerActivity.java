@@ -646,8 +646,11 @@ public class ExplorerActivity extends Activity {
     private void buildUi() {
         LinearLayout rootView = new LinearLayout(this);
         rootView.setOrientation(LinearLayout.VERTICAL);
-        rootView.setBackground(Theme.pageBg());
-        rootView.setFitsSystemWindows(true);
+        overlay = new FrameLayout(this);
+        overlay.setBackground(Theme.pageBg());
+        overlay.setFitsSystemWindows(true);
+        overlay.addView(rootView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
 
         // Üst çubuk
         LinearLayout top = new LinearLayout(this);
@@ -779,7 +782,7 @@ public class ExplorerActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(5)));
         rootView.addView(statusBar);
 
-        setContentView(rootView);
+        setContentView(overlay);
         layoutPanes();
     }
 
@@ -1153,6 +1156,72 @@ public class ExplorerActivity extends Activity {
 
     private void toast(String s) {
         Toast.makeText(this, L.t(s), s.length() > 60 ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+    }
+
+    private FrameLayout overlay;
+    private View snackView;
+    private final Runnable snackHide = () -> hideSnack();
+    /** İş parçacığında hazırlanan "geri al" işlemi; runOp bitince çubukta gösterilir. */
+    private volatile Runnable pendingUndo;
+
+    /** Alttan çıkan bildirim çubuğu; isteğe bağlı eylem düğmesiyle (ör. Geri al). */
+    private void snack(String msg, String action, final Runnable act) {
+        if (overlay == null) {
+            toast(msg);
+            return;
+        }
+        hideSnackNow();
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(16), dp(4), dp(6), dp(4));
+        bar.setMinimumHeight(dp(48));
+        int bg = Theme.LIGHT ? 0xFF2E2B3A : 0xFFE9E6F5;
+        int fg = Theme.LIGHT ? 0xFFF4F2FA : 0xFF1F1C2A;
+        bar.setBackground(round(bg, 0, 0, dp(12)));
+        bar.setElevation(dp(6));
+        TextView t = label(msg, 14, fg);
+        t.setMaxLines(2);
+        bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        if (action != null && act != null) {
+            TextView a = label(action, 14, ORANGE);
+            a.setTypeface(Typeface.DEFAULT_BOLD);
+            a.setPadding(dp(14), dp(12), dp(12), dp(12));
+            a.setBackgroundResource(themeRes(android.R.attr.selectableItemBackground));
+            a.setOnClickListener(v -> {
+                hideSnack();
+                act.run();
+            });
+            bar.addView(a);
+        }
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        lp.setMargins(dp(12), 0, dp(12) + dp(60), dp(12));
+        overlay.addView(bar, lp);
+        snackView = bar;
+        bar.setAlpha(0f);
+        bar.setTranslationY(dp(24));
+        bar.animate().alpha(1f).translationY(0f).setDuration(Motion.d(250))
+                .setInterpolator(Motion.EMPH_DECEL).start();
+        main.removeCallbacks(snackHide);
+        main.postDelayed(snackHide, act != null ? 5000 : 3000);
+    }
+
+    private void hideSnack() {
+        final View v = snackView;
+        if (v == null) return;
+        snackView = null;
+        main.removeCallbacks(snackHide);
+        v.animate().alpha(0f).translationY(dp(24)).setDuration(Motion.d(160))
+                .setInterpolator(Motion.EMPH_ACCEL)
+                .withEndAction(() -> overlay.removeView(v)).start();
+    }
+
+    private void hideSnackNow() {
+        if (snackView != null) {
+            snackView.animate().cancel();
+            overlay.removeView(snackView);
+            snackView = null;
+        }
     }
 
     private Pane other() {
@@ -2180,7 +2249,19 @@ public class ExplorerActivity extends Activity {
             p.refresh();
             return;
         }
-        if (n.kind == K_INFO) return;
+        if (n.kind == K_INFO) {
+            if (n.parent != null && n.parent.kind == K_DIR) {
+                if ("empty".equals(n.group) && n.parent.node != null && n.parent.node.fs.writable()) {
+                    p.current = n.parent;
+                    p.refresh();
+                    askNewFolder();
+                } else if ("error".equals(n.group)) {
+                    p.current = n.parent;
+                    reloadPane(p);
+                }
+            }
+            return;
+        }
         p.current = n;
         switch (n.kind) {
             case K_ACTION:
@@ -2293,15 +2374,54 @@ public class ExplorerActivity extends Activity {
         sv.addView(list);
         col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
+        final boolean sheet = prefs.getBoolean("sheetMenu", true);
         final AlertDialog dlg = new L.Builder(this).setView(col).create();
+        if (sheet) {
+            head.setBackgroundColor(Color.TRANSPARENT);
+            head.setPadding(dp(20), dp(4), dp(20), dp(10));
+            View handle = new View(this);
+            handle.setBackground(round(Theme.OUTLINE, 0, 0, dp(2)));
+            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(36), dp(4));
+            hl.gravity = Gravity.CENTER_HORIZONTAL;
+            hl.topMargin = dp(10);
+            hl.bottomMargin = dp(8);
+            col.addView(handle, 0, hl);
+            col.setBackground(null);
+            // başlıktan aşağı çekince kapanır
+            View.OnTouchListener drag = new View.OnTouchListener() {
+                float y0;
+
+                @Override
+                public boolean onTouch(View v, android.view.MotionEvent ev) {
+                    switch (ev.getActionMasked()) {
+                        case android.view.MotionEvent.ACTION_DOWN:
+                            y0 = ev.getRawY();
+                            return true;
+                        case android.view.MotionEvent.ACTION_MOVE:
+                            col.setTranslationY(Math.max(0, ev.getRawY() - y0));
+                            return true;
+                        case android.view.MotionEvent.ACTION_UP:
+                        case android.view.MotionEvent.ACTION_CANCEL:
+                            if (col.getTranslationY() > dp(80)) dlg.dismiss();
+                            else col.animate().translationY(0).setDuration(Motion.d(180))
+                                    .setInterpolator(Motion.EMPH_DECEL).start();
+                            return true;
+                    }
+                    return false;
+                }
+            };
+            head.setOnTouchListener(drag);
+            col.getChildAt(0).setOnTouchListener(drag);
+        }
         for (final Object[] it : items) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(14), dp(6), dp(14), dp(6));
             row.setMinimumHeight(dp(48));
             row.setBackgroundResource(themeRes(android.R.attr.selectableItemBackground));
-            ImageView ic = iconView((Integer) it[0], 28);
+            ImageView ic = iconView((Integer) it[0], sheet ? 24 : 28);
             row.addView(ic);
+            if (sheet) row.setPadding(dp(20), dp(6), dp(16), dp(6));
             TextView tv = label((String) it[1], 15.5f, TEXT);
             tv.setPadding(dp(16), 0, 0, 0);
             row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -2310,6 +2430,24 @@ public class ExplorerActivity extends Activity {
                 ((Runnable) it[2]).run();
             });
             list.addView(row);
+        }
+        if (sheet && dlg.getWindow() != null) {
+            android.view.Window w = dlg.getWindow();
+            w.setWindowAnimations(R.style.GmSheetAnim);
+            dlg.show();
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(SURF);
+            float r = dp(24);
+            g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+            w.setBackgroundDrawable(g);
+            w.setGravity(Gravity.BOTTOM);
+            w.setDimAmount(0.32f);
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            int want = dp(80) + items.size() * dp(48);
+            int h = Math.min(want, (int) (dm.heightPixels * 0.7f));
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, h);
+            w.getDecorView().setPadding(0, 0, 0, 0);
+            return;
         }
         dlg.show();
         if (dlg.getWindow() != null) {
@@ -2429,6 +2567,8 @@ public class ExplorerActivity extends Activity {
         t.title = text;
         t.group = kind;
         t.key = "info:" + kind;
+        if ("empty".equals(kind)) t.icon = R.drawable.ic_meta_folder;
+        else if ("error".equals(kind)) t.icon = R.drawable.ic_t_info;
         return t;
     }
 
@@ -2494,9 +2634,10 @@ public class ExplorerActivity extends Activity {
                 }
                 if (fe != null) {
                     fk.clear();
-                    fk.add(info(n, "Açılamadı: " + fe, "error"));
+                    fk.add(info(n, "Açılamadı: " + fe + " · " + L.t("tekrar denemek için dokunun"), "error"));
                 } else if (fk.isEmpty()) {
-                    fk.add(info(n, "(boş)", "empty"));
+                    boolean w = n.node != null && n.node.fs.writable();
+                    fk.add(info(n, w ? "Klasör boş · yeni klasör için dokunun" : "(boş)", "empty"));
                 }
                 n.children = fk;
                 p.refresh();
@@ -2946,7 +3087,12 @@ public class ExplorerActivity extends Activity {
                 statusBar.setVisibility(View.GONE);
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 if (isFinishing()) return;
-                if (m != null) toast(m);
+                Runnable undo = pendingUndo;
+                pendingUndo = null;
+                if (m != null) {
+                    if (undo != null) snack(L.t(m), L.t("Geri al"), undo);
+                    else snack(L.t(m), null, null);
+                }
                 if (after != null) after.run();
             });
         });
@@ -2959,6 +3105,21 @@ public class ExplorerActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- dosya işlemleri
+
+    /** Yazı kutusuna odaklanır, klavyeyi açar; dosya adında uzantıyı seçim dışında bırakır. */
+    private void focusInput(AlertDialog dlg, final EditText e, int dot) {
+        if (dlg != null && dlg.getWindow() != null) {
+            dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        e.post(() -> {
+            e.requestFocus();
+            int len = e.getText().length();
+            if (len > 0) e.setSelection(0, dot > 0 ? dot : len);
+            android.view.inputmethod.InputMethodManager im =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (im != null) im.showSoftInput(e, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        });
+    }
 
     private EditText input(String text, String hint) {
         EditText e = new EditText(this);
@@ -3017,6 +3178,7 @@ public class ExplorerActivity extends Activity {
             return;
         }
         final EditText e = input("", "Ad");
+        focusInput(null, e, -1);
         new L.Builder(this).setTitle("Yeni: " + dir.name).setView(padded(e))
                 .setNegativeButton("Vazgeç", null)
                 .setNeutralButton("Metin dosyası", (d, w) -> {
@@ -3106,15 +3268,26 @@ public class ExplorerActivity extends Activity {
             return;
         }
         final EditText e = input(n.name, "Yeni ad");
-        new L.Builder(this).setTitle("Yeniden adlandır").setView(padded(e))
+        AlertDialog dlg = new L.Builder(this).setTitle("Yeniden adlandır").setView(padded(e))
                 .setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Tamam", (d, w) -> {
                     final String name = e.getText().toString();
+                    if (name.equals(n.name)) return;
+                    final File before = n.fs.localFile(n);
                     runOp("Yeniden adlandırılıyor", (pr, c) -> {
                         n.fs.rename(n, name);
+                        if (before != null) {
+                            final File after = new File(before.getParentFile(), name);
+                            if (after.exists()) pendingUndo = () -> {
+                                if (!before.exists() && after.renameTo(before)) reloadAll();
+                            };
+                            return "Yeniden adlandırıldı";
+                        }
                         return null;
                     }, this::reloadAll);
-                }).show();
+                }).create();
+        focusInput(dlg, e, n.dir ? -1 : n.name.lastIndexOf('.'));
+        dlg.show();
     }
 
     private void copySelected(final boolean move) {
@@ -3167,7 +3340,21 @@ public class ExplorerActivity extends Activity {
             b.setMessage(names + "\nÇöp kutusuna taşınanlar 30 gün içinde geri yüklenebilir.");
             b.setNeutralButton("Çöp kutusuna", (d, w) -> runOp("Çöp kutusuna taşınıyor", (pr, c) -> {
                 int n = 0;
-                for (VNode v : sel) if (moveToTrash(v)) n++;
+                final List<File[]> moved = new ArrayList<>();
+                for (VNode v : sel) {
+                    File orig = v.fs.localFile(v);
+                    File to = moveToTrashFile(v);
+                    if (to != null) {
+                        n++;
+                        moved.add(new File[]{to, orig});
+                    }
+                }
+                if (!moved.isEmpty()) pendingUndo = () -> {
+                    int back = 0;
+                    for (File[] m : moved) if (!m[1].exists() && m[0].renameTo(m[1])) back++;
+                    snack(back + " " + L.t("öğe geri yüklendi"), null, null);
+                    reloadAll();
+                };
                 return n + " öğe çöp kutusuna taşındı";
             }, () -> {
                 Pane p = panes[active];
@@ -3214,22 +3401,27 @@ public class ExplorerActivity extends Activity {
     }
 
     private boolean moveToTrash(VNode v) {
+        return moveToTrashFile(v) != null;
+    }
+
+    /** Çöpe taşır; çöpteki yeni dosyayı döndürür (başarısızsa null). */
+    private File moveToTrashFile(VNode v) {
         File f = v.fs.localFile(v);
         File dir = trashDirFor(v);
-        if (f == null || dir == null) return false;
-        if (!dir.isDirectory() && !dir.mkdirs()) return false;
+        if (f == null || dir == null) return null;
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
         try {
             new File(dir, ".nomedia").createNewFile();
         } catch (IOException ignored) {
         }
         String tn = System.currentTimeMillis() + "_" + f.getName();
         File to = new File(dir, tn);
-        if (!f.renameTo(to)) return false;
+        if (!f.renameTo(to)) return null;
         try (java.io.FileWriter w = new java.io.FileWriter(new File(dir, ".index"), true)) {
             w.write(tn + "\t" + f.getAbsolutePath() + "\n");
         } catch (IOException ignored) {
         }
-        return true;
+        return to;
     }
 
     private Map<String, String> trashIndex(File dir) {
@@ -3864,6 +4056,7 @@ public class ExplorerActivity extends Activity {
                 {"guides", "Ağaç çizgileri", "1"},
                 {"toolLabels", "Araç çubuğu yazıları", "1"},
                 {"contextTools", "Araçlar seçime göre değişsin", "1"},
+                {"sheetMenu", "Basılı tutma menüsü alttan açılsın", "1"},
                 {"restoreLast", "Açılışta son klasörler", "1"},
                 {"confirmExit", "Çıkarken onay sor", "0"},
                 {"trash", "Silerken çöp kutusu kullan", "1"},
