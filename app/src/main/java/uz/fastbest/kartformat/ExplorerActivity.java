@@ -833,6 +833,7 @@ public class ExplorerActivity extends Activity {
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        toolCol = col;
         Object[][] tools = {
                 {R.drawable.ic_t_up, "Üst klasör", (Runnable) () -> goUp(panes[active])},
                 {R.drawable.ic_t_newfolder, "Yeni klasör", (Runnable) this::askNewFolder},
@@ -857,7 +858,8 @@ public class ExplorerActivity extends Activity {
             b.setPadding(dp(1), dp(7), dp(1), dp(6));
             b.setBackgroundResource(themeRes(android.R.attr.selectableItemBackground));
             ImageView icon = iconView((Integer) t[0], 28);
-            TextView name = label((String) t[1], 9.5f, TEXT);
+            TextView name = label((String) t[1], 10.5f, TEXT);
+            name.setEllipsize(TextUtils.TruncateAt.END);
             name.setGravity(Gravity.CENTER);
             name.setSingleLine(true);
             name.setPadding(0, dp(3), 0, 0);
@@ -875,11 +877,64 @@ public class ExplorerActivity extends Activity {
             View line = new View(this);
             line.setBackgroundColor(DIVIDER);
             col.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
-            toolViews.add(new View[]{b, icon, name});
+            toolViews.add(new View[]{b, icon, name, line});
+            toolLabel.add((String) t[1]);
+            toolIcon.add((Integer) t[0]);
+            toolRun.add(r);
             name.setVisibility(prefs.getBoolean("toolLabels", true) ? View.VISIBLE : View.GONE);
+        }
+        {
+            LinearLayout b = new LinearLayout(this);
+            b.setOrientation(LinearLayout.VERTICAL);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(1), dp(7), dp(1), dp(6));
+            b.setBackgroundResource(themeRes(android.R.attr.selectableItemBackground));
+            TextView dots = label("•••", 16, MUTED);
+            dots.setGravity(Gravity.CENTER);
+            TextView name = label("Diğer", 10.5f, TEXT);
+            name.setGravity(Gravity.CENTER);
+            name.setPadding(0, dp(3), 0, 0);
+            b.addView(dots);
+            b.addView(name);
+            name.setVisibility(prefs.getBoolean("toolLabels", true) ? View.VISIBLE : View.GONE);
+            b.setOnClickListener(v -> showMoreTools());
+            moreTool = b;
         }
         sv.addView(col);
         return sv;
+    }
+
+    private LinearLayout toolCol;
+    private View moreTool;
+    private final List<String> toolLabel = new ArrayList<>();
+    private final List<Integer> toolIcon = new ArrayList<>();
+    private final List<Runnable> toolRun = new ArrayList<>();
+    private final List<Integer> moreIds = new ArrayList<>();
+    private String toolSig = "";
+
+    private void showMoreTools() {
+        if (busy) {
+            toast("Bir işlem sürüyor");
+            return;
+        }
+        List<Object[]> items = new ArrayList<>();
+        for (int id : moreIds) items.add(new Object[]{toolIcon.get(id), toolLabel.get(id), toolRun.get(id)});
+        if (items.isEmpty()) return;
+        showIconMenu("Diğer", items);
+    }
+
+    /** Seçime göre araç sırası (en çok 8 düğme, kalanlar "Diğer" içinde). */
+    private int[] toolOrder(boolean any, boolean multi, boolean singleFile, boolean archive) {
+        if (!any) return new int[]{T_UP, T_NEWFOLDER, T_SELECTALL, T_ANALYSIS, T_STAR, T_INFO, T_REFRESH,
+                T_COPY, T_MOVE, T_RENAME, T_DELETE, T_ZIP, T_EXTRACT, T_SHARE, T_OPENWITH};
+        if (multi) return new int[]{T_UP, T_COPY, T_MOVE, T_DELETE, T_ZIP, T_SHARE, T_SELECTALL, T_INFO,
+                T_NEWFOLDER, T_RENAME, T_EXTRACT, T_OPENWITH, T_ANALYSIS, T_STAR, T_REFRESH};
+        if (archive) return new int[]{T_UP, T_EXTRACT, T_COPY, T_MOVE, T_DELETE, T_SHARE, T_RENAME, T_INFO,
+                T_OPENWITH, T_ZIP, T_NEWFOLDER, T_SELECTALL, T_ANALYSIS, T_STAR, T_REFRESH};
+        if (singleFile) return new int[]{T_UP, T_COPY, T_MOVE, T_RENAME, T_DELETE, T_SHARE, T_OPENWITH, T_INFO,
+                T_ZIP, T_NEWFOLDER, T_SELECTALL, T_ANALYSIS, T_STAR, T_REFRESH, T_EXTRACT};
+        return new int[]{T_UP, T_COPY, T_MOVE, T_RENAME, T_DELETE, T_ZIP, T_NEWFOLDER, T_INFO,
+                T_SHARE, T_SELECTALL, T_ANALYSIS, T_STAR, T_REFRESH, T_EXTRACT, T_OPENWITH};
     }
 
     /** Uygulanamayan araçları soluk gösterir. */
@@ -909,10 +964,65 @@ public class ExplorerActivity extends Activity {
         on[T_ANALYSIS] = dir != null;
         on[T_STAR] = dir != null && dir.fs instanceof LocalFs;
         on[T_REFRESH] = true;
-        for (int i = 0; i < toolViews.size() && i < on.length; i++) {
-            toolViews.get(i)[1].setAlpha(on[i] ? 1f : 0.42f);
-            toolViews.get(i)[2].setAlpha(on[i] ? 1f : 0.4f);
+        if (toolCol == null) return;
+        if (!prefs.getBoolean("contextTools", true)) {
+            String sig = "fixed";
+            if (!sig.equals(toolSig)) {
+                toolSig = sig;
+                toolCol.removeAllViews();
+                moreIds.clear();
+                for (View[] tv : toolViews) {
+                    toolCol.addView(tv[0]);
+                    toolCol.addView(tv[3]);
+                }
+            }
+            for (int i = 0; i < toolViews.size() && i < on.length; i++) {
+                toolViews.get(i)[1].setAlpha(on[i] ? 1f : 0.42f);
+                toolViews.get(i)[2].setAlpha(on[i] ? 1f : 0.4f);
+            }
+            return;
         }
+        boolean archive = singleFile && ARCHIVES.contains(targets.get(0).ext());
+        int[] order = toolOrder(any, targets.size() > 1, singleFile, archive);
+        List<Integer> shown = new ArrayList<>();
+        List<Integer> more = new ArrayList<>();
+        for (int id : order) {
+            if (!on[id]) continue;
+            if (shown.size() < 8) shown.add(id); else more.add(id);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int id : shown) sb.append(id).append(',');
+        sb.append('|');
+        for (int id : more) sb.append(id).append(',');
+        String sig = sb.toString();
+        if (sig.equals(toolSig)) return;
+        boolean first = toolSig.isEmpty();
+        toolSig = sig;
+        moreIds.clear();
+        moreIds.addAll(more);
+        Runnable apply = () -> {
+            toolCol.removeAllViews();
+            for (int id : shown) {
+                View[] tv = toolViews.get(id);
+                tv[1].setAlpha(1f);
+                tv[2].setAlpha(1f);
+                toolCol.addView(tv[0]);
+                toolCol.addView(tv[3]);
+            }
+            if (!more.isEmpty() && moreTool != null) toolCol.addView(moreTool);
+        };
+        if (first || Motion.off()) {
+            apply.run();
+            return;
+        }
+        toolCol.animate().cancel();
+        toolCol.animate().alpha(0f).translationY(dp(6)).setDuration(90).setInterpolator(Motion.EMPH_ACCEL)
+                .withEndAction(() -> {
+                    apply.run();
+                    toolCol.setTranslationY(-dp(6));
+                    toolCol.animate().alpha(1f).translationY(0f).setDuration(160)
+                            .setInterpolator(Motion.EMPH_DECEL).start();
+                }).start();
     }
 
     private float panePos;            // 0 = sol panel açık, 1 = sağ panel açık
@@ -3753,6 +3863,7 @@ public class ExplorerActivity extends Activity {
                 {"thumbs", "Küçük resimler", "1"},
                 {"guides", "Ağaç çizgileri", "1"},
                 {"toolLabels", "Araç çubuğu yazıları", "1"},
+                {"contextTools", "Araçlar seçime göre değişsin", "1"},
                 {"restoreLast", "Açılışta son klasörler", "1"},
                 {"confirmExit", "Çıkarken onay sor", "0"},
                 {"trash", "Silerken çöp kutusu kullan", "1"},
@@ -3859,7 +3970,7 @@ public class ExplorerActivity extends Activity {
                         boolean old = prefs.getBoolean(toggles[i][0], "1".equals(toggles[i][2]));
                         if (old != sw[i].isChecked()) {
                             if (toggles[i][0].equals("hidden") || toggles[i][0].equals("foldersFirst")) reload = true;
-                            if (toggles[i][0].equals("fullscreen") || toggles[i][0].equals("toolLabels")) restart = true;
+                            if (toggles[i][0].equals("fullscreen") || toggles[i][0].equals("toolLabels") || toggles[i][0].equals("contextTools")) restart = true;
                         }
                         e.putBoolean(toggles[i][0], sw[i].isChecked());
                     }
