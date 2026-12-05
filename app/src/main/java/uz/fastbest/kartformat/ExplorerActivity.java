@@ -397,6 +397,26 @@ public class ExplorerActivity extends Activity {
 
     private static final int RC_VIEWER = 4711;
 
+    /** Önceki açılışta çökme olduysa paylaşmayı önerir. */
+    private void checkCrash() {
+        android.content.SharedPreferences cp = getSharedPreferences("crash", MODE_PRIVATE);
+        if (!cp.getBoolean("new", false)) return;
+        cp.edit().putBoolean("new", false).apply();
+        final File f = App.crashFile(this);
+        if (!f.isFile()) return;
+        main.postDelayed(() -> snack(L.t("Uygulama son kez hatayla kapandı. Kayıt: ") + "Download/GravityManager/hata.txt",
+                L.t("Paylaş"), () -> {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_STREAM, uriFor(f))
+                                .putExtra(Intent.EXTRA_SUBJECT, "Gravity Manager hata kaydı")
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(i, L.t("Paylaş")));
+                    } catch (RuntimeException ignored) {
+                    }
+                }), 1200);
+    }
+
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
@@ -792,6 +812,7 @@ public class ExplorerActivity extends Activity {
 
         setContentView(overlay);
         layoutPanes();
+        checkCrash();
     }
 
     private View topButton(int res, View.OnClickListener l) {

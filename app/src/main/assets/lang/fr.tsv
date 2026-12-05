@@ -375,3 +375,258 @@ Oynatma hızı	Vitesse de lecture
 Bu Android sürümünde hız ayarı yok	Vitesse non disponible sur cette version d'Android
 Resim içinde resim kullanılamıyor	Image dans l'image indisponible
 Sayfaya git	Aller à la page
+   kod: 	   code : 
+   kullanıcı: kart   parola: 	   utilisateur : kart   mot de passe : 
+  (ilk 4 MB, salt okunur)	  (4 premiers Mo, lecture seule)
+ (en çok 200 satır)	 (200 lignes au maximum)
+ bayt)\n	 octets)\n
+ bölüm oluşturuldu.\n\n	 partitions créées.\n\n
+ dosya "	 fichier «
+ dosya birleştirildi.	 fichiers défragmentés.
+ dosya birleştirilemedi: 	 fichiers n'ont pas pu être défragmentés : 
+ dosya incelendi, 	 fichiers vérifiés, 
+ dosya karta kopyalandı.	 fichiers copiés sur la carte.
+ dosya).	 fichiers).
+ gerekli, 	 requis, 
+ için boyut girin.	 saisissez une taille.
+ kart, sıkıştırılmış 	 carte, compressée 
+ klasörü kaydedildi (	 dossier enregistré (
+ klasörü oluşturulamadı	 impossible de créer le dossier
+ olarak biçimlendirildi.\n\n	 formatée en\n\n
+ olarak biçimlendirilsin mi?	 — formater maintenant ?
+ oluşturulamadı	 impossible de créer
+ oluşturuldu (	 créé (
+ oluşturuldu.	 créé.
+ parçaya bölünecek.	 parties seront créées.
+ satır)	 lignes)
+ tablo	 tables
+ telefona kaydedildi.	 enregistré sur le téléphone.
+ yazıldı ve doğrulandı.\n\nOkuyucuyu çıkarabilirsiniz.	 écrit et vérifié.\n\nVous pouvez retirer le lecteur.
+(GPL), Apache Commons Compress ve Net (Apache-2.0), 	(GPL), Apache Commons Compress et Net (Apache-2.0), 
++ Dosya ekle	+ Ajouter un fichier
++ Klasör	+ Dossier
+.img.gz dosyası).\n\nGeri yüklemek için "İmaj yaz" ile bu dosyayı 	fichier .img.gz).\n\nPour restaurer, écrivez ce fichier avec « Écrire l'image » 
+7z en iyi sıkıştırmayı yapar. Parola verirseniz dosya adları da gizlenir.	7z compresse le mieux. Avec un mot de passe, les noms de fichiers sont aussi masqués.
+APK kopyalanıyor	Copie de l'APK
+APK paylaş	Partager l'APK
+APK'yı paylaş	Partager l'APK
+APK'yı yedekle (İndirilenler/APK)	Sauvegarder l'APK (Téléchargements/APK)
+Aranıyor… Diğer telefonda WiFi dosya paylaşımı › Sunucu açık olmalı.	Recherche… Sur l'autre téléphone, Partage WiFi › le serveur doit être activé.
+Arşiv / ISO aç (zip, 7z, tar, iso)	Ouvrir une archive / ISO (zip, 7z, tar, iso)
+Arşiv oluştur	Créer une archive
+Aynı WiFi'deki telefonları bul	Trouver les téléphones sur le même WiFi
+Açık kaynak bileşenler: ntfs-3g (GPL-2.0), Rufus/ms-sys 	Composants open source : ntfs-3g (GPL-2.0), Rufus/ms-sys 
+Bağlantı isteği	Demande de connexion
+Birleştir (defrag)	Défragmenter
+Birleştiriliyor	Défragmentation
+Birleştiriliyor: 	Défragmentation : 
+Biçimlendir  •  	Formater  •  
+Biçimlendiriliyor	Formatage
+Biçimlendirme, imaj yazma ve silme karttaki bütün dosyaları siler. Önce yedek alın.	Le formatage, l'écriture d'image et l'effacement suppriment tous les fichiers de la carte. Sauvegardez d'abord.
+Biçimlendirme, imaj yazma ve silme karttaki tüm dosyaları siler. Önce yedek alın.	Le formatage, l'écriture d'image et l'effacement suppriment tous les fichiers de la carte. Sauvegardez d'abord.
+Bu adda bir dosya zaten var: 	Un fichier portant ce nom existe déjà : 
+Bu arşiv parolalı	Cette archive est protégée par mot de passe
+Bu dosya tanınan bir arşiv değil (zip, 7z, tar, 	Ce fichier n'est pas une archive reconnue (zip, 7z, tar, 
+Bu uygulamanın açılacak ekranı yok	Cette application n'a pas d'écran à ouvrir
+Bulunan kart: 	Carte trouvée : 
+Bölüm 	Partition 
+Bölüm sayısı	Nombre de partitions
+Bölüm sihirbazı	Assistant de partitionnement
+Bölüm sihirbazı  •  	Assistant de partitionnement  •  
+Bölüm tablosu	Table de partitions
+Bölümler oluşturulsun mu?	Créer les partitions ?
+Bölümler oluşturuluyor	Création des partitions
+Cam	Verre
+Diğer telefon izin vermedi	L'autre téléphone a refusé
+Diğer telefonda onay bekleniyor	En attente d'approbation sur l'autre téléphone
+Dokun: yakınlaş • İki parmak: büyüt • Uzun bas: klasörü aç	Appui : zoomer • Deux doigts : agrandir • Appui long : ouvrir le dossier
+Dosya bulunamadı	Fichier introuvable
+Dosya ekranı açılamadı.	Impossible d'ouvrir l'écran des fichiers.
+Dosya inceleniyor…	Analyse du fichier…
+Dosya kaydetme ekranı açılamadı.	Impossible d'ouvrir l'écran d'enregistrement.
+Dosya seçici açılamadı.	Impossible d'ouvrir le sélecteur de fichiers.
+Dosyalar AES-256 ile şifrelenir. Bilgisayarda 7-Zip ya da WinRAR ile aynı parolayla açılır. Parolayı unutursanız dosyalar açılamaz.	Les fichiers sont chiffrés en AES-256. Sur ordinateur, ils s'ouvrent avec 7-Zip ou WinRAR et le même mot de passe. Si vous l'oubliez, ils ne pourront pas être ouverts.
+Dosyanın yerini göster	Afficher l'emplacement du fichier
+Düz	Plat
+Eski kasa	Ancien coffre
+FAT32 (her cihaz okur, tek dosya en çok 4 GB)	FAT32 (lisible partout, 4 Go max par fichier)
+FreeDOS açılış kartı hazırlansın mı?	Préparer une carte de démarrage FreeDOS ?
+FreeDOS ile açılabilir yap (BIOS güncellemesi için; FAT32 + MBR)	Rendre amorçable avec FreeDOS (mises à jour BIOS ; FAT32 + MBR)
+FreeDOS kartı hazırlanıyor	Préparation de la carte FreeDOS
+GPT (yalnızca UEFI)	GPT (UEFI uniquement)
+GPT (yeni bilgisayarlar için)	GPT (ordinateurs récents)
+Grafit	Graphite
+Görünüm	Apparence
+Gül	Rose
+Hangi bölüm açılsın?	Quelle partition ouvrir ?
+Hangi kasaya?	Quel coffre ?
+Hedef dosya açılamadı	Impossible d'ouvrir le fichier cible
+Henüz kasa yok. Önce Kasa bölümünden "Kasa oluştur" ile bir kasa oluşturun.	Pas encore de coffre. Créez-en un avec « Créer un coffre » dans la section Coffre.
+Hex görüntüleyici	Visionneuse hexadécimale
+Hız testi	Test de vitesse
+Hız ölçülüyor	Mesure de la vitesse
+Hızlı sil (birkaç saniye; bölüm tablosunu ve dosya sistemini siler)	Effacement rapide (quelques secondes ; efface la table de partitions et le système de fichiers)
+Hızlı silme	Effacement rapide
+ISO dosyası inceleniyor…	Analyse de l'ISO…
+ISO okunamadı: 	Impossible de lire l'ISO : 
+Kart adı (isteğe bağlı)	Nom de la carte (facultatif)
+Kart açılıyor…	Ouverture de la carte…
+Kart bilgisi	Infos de la carte
+Kart bilgisi okunuyor	Lecture des infos de la carte
+Kart değişmiş; yeni kartta Disk analizine tekrar basın	La carte a changé ; relancez l'analyse du disque pour la nouvelle carte
+Kart okunuyor…	Lecture de la carte…
+Kart okuyucu bulunamadı	Aucun lecteur de carte trouvé
+Kart okuyucu bulunamadı.\n\nKartı OTG kart okuyucuya takıp 	Aucun lecteur de carte trouvé.\n\nInsérez la carte dans un lecteur OTG et 
+Kart okuyucu çıkarıldı	Lecteur de carte retiré
+Kart okuyucu çıkarıldı.	Lecteur de carte retiré.
+Kart okuyucu: 	Lecteur de carte : 
+Kart silindi. Kullanmak için "Biçimlendir"e basın.	Carte effacée. Appuyez sur « Formater » pour l'utiliser.
+Kart siliniyor	Effacement de la carte
+Kart yedekleniyor	Sauvegarde de la carte
+Kart: 	Carte : 
+Karta kopyalanıyor	Copie vers la carte
+Kartta açılabilen bölüm yok	Aucune partition de la carte ne peut être ouverte
+Karttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.\n\n	TOUS les fichiers de la carte seront effacés définitivement.\n\n
+Kartı sil	Effacer la carte
+Kasa dosyası ve içindeki her şey silinecek.	Le fichier du coffre et tout son contenu seront supprimés.
+Kasa oluştur	Créer un coffre
+Kasa oluşturuluyor	Création du coffre
+Kasa silindi	Coffre supprimé
+Kasa çöp kutusuna taşındı	Coffre déplacé vers la corbeille
+Kasadan çıkar	Sortir du coffre
+Kasadan çıkar (telefona taşı)	Sortir du coffre (vers le téléphone)
+Kasaya taşı	Déplacer vers le coffre
+Kasaya taşınıyor	Déplacement vers le coffre
+Kasayı sil	Supprimer le coffre
+Kehribar	Ambre
+Kilitle	Verrouiller
+Kilitli • açmak için dokunun	Verrouillé • appuyez pour ouvrir
+Klasör seçme ekranı açılamadı.	Impossible d'ouvrir le sélecteur de dossiers.
+Klasör telefona kaydediliyor	Enregistrement du dossier sur le téléphone
+Klasör yapısı çok derin	L'arborescence est trop profonde
+Küme boyutu (FAT32 / exFAT / NTFS)	Taille de cluster (FAT32 / exFAT / NTFS)
+Lavanta	Lavande
+Listeden kaldır (dosya silinmez)	Retirer de la liste (le fichier est conservé)
+MBR (UEFI + eski BIOS; eski bilgisayarlar için)	MBR (UEFI + BIOS ancien ; ordinateurs anciens)
+MBR (açılmazsa bunu deneyin)	MBR (essayez si ça ne démarre pas)
+MBR (önerilen; telefonlar ve kameralar için)	MBR (recommandé ; téléphones et appareils photo)
+Mercan	Corail
+Microsoft hesabı zorunluluğunu atla (yerel hesap)	Ignorer le compte Microsoft (compte local)
+NTFS (Windows bilgisayarlar için)	NTFS (ordinateurs Windows)
+Not: telefonlar ve kameralar çoğunlukla yalnızca ilk bölümü görür.	Remarque : téléphones et appareils photo ne voient souvent que la première partition.
+OTG ile takılan kart ve USB bellek araçları. Root gerekmez.	Outils pour cartes et clés USB branchées en OTG. Sans root.
+Okuyucudaki kart çıkarıldı	La carte a été retirée du lecteur
+Okuyucuyu çıkarıp kartı kullanabilirsiniz.	Vous pouvez retirer le lecteur et utiliser la carte.
+Okyanus	Océan
+Oyun inceleniyor…	Analyse du jeu…
+Oyun kodu: 	Code du jeu : 
+Oyun kopyalanıyor	Copie du jeu
+Oyun okunamadı: 	Impossible de lire le jeu : 
+PS2 oyunu ekle	Ajouter un jeu PS2
+PS2 oyunu karta eklensin mi?	Ajouter le jeu PS2 à la carte ?
+Parola (isteğe bağlı)	Mot de passe (facultatif)
+Parolalı ZIP dosyaları	Fichiers ZIP protégés
+Parolalı ZIP dosyası (AES-256)	Fichier ZIP protégé (AES-256)
+Reddet	Refuser
+Renk	Couleur
+Seri no: 	N° de série : 
+Sil ve biçimlendir	Effacer et formater
+Sil ve hazırla	Effacer et préparer
+Sil ve oluştur	Effacer et créer
+Sil ve yaz	Effacer et écrire
+Stil	Style
+TAR.GZ Linux ve Mac'te yaygındır; parola desteklemez.	TAR.GZ est courant sous Linux et Mac ; pas de mot de passe.
+Tam sil (kartın tamamını sıfırla doldurur; uzun sürer)	Effacement complet (remplit la carte de zéros ; long)
+Tam silme	Effacement complet
+Tamamlandı. Kart 	Terminé. Carte 
+Tara	Rechercher
+Tarama başlatılamadı: 	Impossible de lancer la recherche : 
+Tarama desteklenmiyor	Recherche non prise en charge
+Taşı (diğer paneldeki klasöre)	Déplacer (vers le dossier de l'autre panneau)
+Telefon bulunamadı. Diğer telefonda sunucunun açık ve iki telefonun aynı WiFi'de olduğundan emin olun.	Aucun téléphone trouvé. Vérifiez que le serveur est activé sur l'autre téléphone et que les deux sont sur le même WiFi.
+Telefona kaydediliyor	Enregistrement sur le téléphone
+Telefona kaydet	Enregistrer sur le téléphone
+Tema	Thème
+Turkuaz	Turquoise
+Turuncu	Orange
+Tüm araçlar	Tous les outils
+USB izni bekleniyor…	En attente de l'autorisation USB…
+USB izni verilmedi	Autorisation USB refusée
+USB izni verilmedi. "Yenile"ye basıp izin verin.	Autorisation USB refusée. Appuyez sur « Actualiser » et autorisez.
+USB kart açılıyor	Ouverture de la carte USB
+USB kart – 	Carte USB – 
+USB kimliği: %04X:%04X\n	ID USB : %04X:%04X\n
+Windows 11 denetimlerini atla (TPM, Güvenli Önyükleme, RAM)	Ignorer les vérifications Windows 11 (TPM, Secure Boot, RAM)
+Windows kartı hazırlansın mı?	Préparer la carte Windows ?
+Windows kartı hazırlanıyor	Préparation de la carte Windows
+Windows kurulum kartı	Carte d'installation Windows
+Windows kurulum kartı (ISO)	Carte d'installation Windows (ISO)
+Yazılan veri doğrulanamadı; kart bozuk ya da sahte olabilir	Impossible de vérifier les données écrites ; la carte est peut-être endommagée ou fausse
+Yazılan veri doğrulanıyor… Kartı çıkarmayın.	Vérification des données… Ne retirez pas la carte.
+Yazılırsa bilgisayar bu karttan açılmayabilir.	Si elle est écrite, l'ordinateur risque de ne pas démarrer sur cette carte.
+Yedek al	Sauvegarder
+Yedek alındı (	Sauvegarde terminée (
+Yedek dosyası oluşturulamadı	Impossible de créer le fichier de sauvegarde
+Yeni kart okundu	Nouvelle carte détectée
+Yeniden adlandırılamadı	Impossible de renommer
+Yer:	Emplacement :
+ZIP her yerde açılır. Parola verirseniz AES-256 ile şifrelenir.	ZIP s'ouvre partout. Avec un mot de passe, il est chiffré en AES-256.
+ZIP içine göz atılamadı (	Impossible de parcourir le ZIP (
+ZIP'in kaydedileceği klasörü açın	Ouvrez le dossier où le ZIP sera enregistré
+Zümrüt	Émeraude
+\n(Bu uygulama parçalı APK kullanıyor; yalnızca ana parça kaydedildi)	\n(Cette application utilise des APK scindés ; seule la partie de base a été enregistrée)
+\nBu bölüm salt okunur açıldı.	\nCette partition a été ouverte en lecture seule.
+\nBölüm tablosu: 	\nTable de partitions : 
+\nKart: 	\nCarte : 
+\nKarttaki BÜTÜN dosyalar silinecek ve geri 	\nTOUS les fichiers de la carte seront effacés et ne 
+\nKüme: 	\nCluster : 
+\n\nDosya indirip yükleyebilirsiniz. Uygulama açıkken çalışır; işiniz 	\n\nVous pouvez télécharger et envoyer des fichiers. Fonctionne tant que l'app est ouverte ; désactivez 
+\n\nGPT seçilirse kart yalnızca UEFI ile, MBR seçilirse eski BIOS'lu 	\n\nAvec GPT la carte démarre seulement en UEFI ; avec MBR aussi sur BIOS ancien 
+\n\nKart yalnızca UEFI ile açılır (2012 sonrası bilgisayarların çoğu).	\n\nLa carte démarre seulement en UEFI (la plupart des ordinateurs après 2012).
+\n\nKarttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.	\n\nTOUS les fichiers de la carte seront effacés définitivement.
+\n\nKarttaki dosyalar silinmez; oyun OPL'nin okuyacağı adla eklenir.	\n\nLes fichiers de la carte sont conservés ; le jeu est ajouté sous le nom lu par OPL.
+\n\nSildikten sonra kartı kullanmak için 	\n\nAprès l'effacement, pour utiliser la carte 
+\n\nUyarı: bu dosya doğrudan yazılmaya uygun bir disk imajına 	\n\nAttention : ce fichier ne ressemble pas à une image disque 
+\n\ninstall.wim 4 GB'tan büyük; 	\n\ninstall.wim dépasse 4 Go ; 
+\n\nİşlem kartın hızına göre 10-40 dakika 	\n\nSelon la vitesse de la carte, cela peut prendre 10 à 40 minutes 
+bağlandı	connecté
+benzemiyor (örneğin Windows kurulum ISO'ları bu yöntemle çalışmaz). 	qui peut être écrite directement (les ISO d'installation Windows ne fonctionnent pas ainsi). 
+bilgisayarlarda da açılır.	aussi sur ordinateur.
+bitince kapatın.	une fois terminé.
+biçimlendirin.	formatez-la.
+biçimlendirmeniz gerekir.	vous devez la formater.
+bu telefonun dosyalarına erişmek istiyor. İzin verilsin mi?	veut accéder aux fichiers de ce téléphone. Autoriser ?
+dosya	fichiers
+exFAT (4 GB'tan büyük dosyalar, 64 GB+ kartlar)	exFAT (fichiers de plus de 4 Go, cartes de 64 Go+)
+ext4 (Linux, Raspberry Pi, bazı Android cihazlar)	ext4 (Linux, Raspberry Pi, certains Android)
+içi • uzun bas: kapat	contenu • appui long : fermer
+klasörüne açıldı	extrait dans le dossier
+okunur 	lisible 
+okuyucuyu telefona bağlayın.	connectez le lecteur au téléphone.
+oluşturuldu	créé
+seçin.	choisissez.
+sürebilir. Telefonu şarja takmanız önerilir.	. Il est conseillé de charger le téléphone.
+tar.gz, tar.xz, tar.bz2 ya da ISO olmalı)	tar.gz, tar.xz, tar.bz2 ou ISO)
+tema:Açık	Clair
+tema:Koyu	Sombre
+tema:Sistem	Système
+yazılır 	inscriptible 
+Çok büyük	Très grand
+Ön izleme	Aperçu
+Önbellek oluşturulamadı	Impossible de créer le cache
+Önce diğer panelde telefondaki bir klasöre dokunun	Touchez d'abord un dossier du téléphone dans l'autre panneau
+Üretici: 	Fabricant : 
+Ürün: 	Produit : 
+İmaj karta yazılsın mı?	Écrire l'image sur la carte ?
+İmaj yaz	Écrire l'image
+İmaj yazılıyor	Écriture de l'image
+İnceleniyor: 	Recherche : 
+İptal edildi. Yazma işlemi yarıda kaldıysa kartı kullanmadan önce 	Annulé. Si l'écriture s'est arrêtée en cours, avant d'utiliser la carte 
+İçindekileri birleştir (defrag)	Défragmenter le contenu
+Şuraya taşınacak:	Sera déplacé vers :
+… Kartı çıkarmayın, uygulamayı kapatmayın.	… Ne retirez pas la carte et ne fermez pas l'app.
+… ve 	… et 
+⬆ Yukarı	⬆ Haut
+💾 Kaydet	💾 Enregistrer
+📁  Dosyalar	📁  Fichiers
+Uygulama son kez hatayla kapandı. Kayıt: 	L'app s'est fermée sur une erreur la dernière fois. Journal : 

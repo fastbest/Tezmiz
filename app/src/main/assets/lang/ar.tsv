@@ -377,3 +377,258 @@ Oynatma hızı	سرعة التشغيل
 Bu Android sürümünde hız ayarı yok	التحكم بالسرعة غير متاح في هذا الإصدار
 Resim içinde resim kullanılamıyor	صورة داخل صورة غير متاحة
 Sayfaya git	انتقال إلى صفحة
+   kod: 	   الرمز: 
+   kullanıcı: kart   parola: 	   المستخدم: kart   كلمة المرور: 
+  (ilk 4 MB, salt okunur)	  (أول 4 ميغابايت، للقراءة فقط)
+ (en çok 200 satır)	 (200 صف كحد أقصى)
+ bayt)\n	 بايت)\n
+ bölüm oluşturuldu.\n\n	 أقسام تم إنشاؤها.\n\n
+ dosya "	 ملف "
+ dosya birleştirildi.	 ملفات أُلغي تجزئتها.
+ dosya birleştirilemedi: 	 ملفات تعذّر إلغاء تجزئتها: 
+ dosya incelendi, 	 ملفات تم فحصها، 
+ dosya karta kopyalandı.	 ملفات نُسخت إلى البطاقة.
+ dosya).	 ملفات).
+ gerekli, 	 مطلوب، 
+ için boyut girin.	 أدخل الحجم.
+ kart, sıkıştırılmış 	 بطاقة، مضغوطة 
+ klasörü kaydedildi (	 تم حفظ المجلد (
+ klasörü oluşturulamadı	 تعذّر إنشاء المجلد
+ olarak biçimlendirildi.\n\n	 تمت تهيئتها بنظام\n\n
+ olarak biçimlendirilsin mi?	 — التهيئة الآن؟
+ oluşturulamadı	 تعذّر الإنشاء
+ oluşturuldu (	 تم الإنشاء (
+ oluşturuldu.	 تم الإنشاء.
+ parçaya bölünecek.	 أجزاء سيتم إنشاؤها.
+ satır)	 صفوف)
+ tablo	 جداول
+ telefona kaydedildi.	 حُفظ في الهاتف.
+ yazıldı ve doğrulandı.\n\nOkuyucuyu çıkarabilirsiniz.	 كُتب وتم التحقق منه.\n\nيمكنك إزالة القارئ.
+(GPL), Apache Commons Compress ve Net (Apache-2.0), 	(GPL)، Apache Commons Compress وNet (Apache-2.0)، 
++ Dosya ekle	+ إضافة ملف
++ Klasör	+ مجلد
+.img.gz dosyası).\n\nGeri yüklemek için "İmaj yaz" ile bu dosyayı 	ملف .img.gz).\n\nللاستعادة، اكتب هذا الملف بـ"كتابة صورة" 
+7z en iyi sıkıştırmayı yapar. Parola verirseniz dosya adları da gizlenir.	7z يضغط بشكل أفضل. مع كلمة مرور تُخفى أسماء الملفات أيضًا.
+APK kopyalanıyor	جارٍ نسخ APK
+APK paylaş	مشاركة APK
+APK'yı paylaş	مشاركة APK
+APK'yı yedekle (İndirilenler/APK)	نسخ APK احتياطيًا (التنزيلات/APK)
+Aranıyor… Diğer telefonda WiFi dosya paylaşımı › Sunucu açık olmalı.	جارٍ البحث… في الهاتف الآخر يجب تشغيل مشاركة الملفات عبر WiFi › الخادم.
+Arşiv / ISO aç (zip, 7z, tar, iso)	فتح أرشيف / ISO (zip، 7z، tar، iso)
+Arşiv oluştur	إنشاء أرشيف
+Aynı WiFi'deki telefonları bul	البحث عن هواتف على نفس WiFi
+Açık kaynak bileşenler: ntfs-3g (GPL-2.0), Rufus/ms-sys 	مكونات مفتوحة المصدر: ntfs-3g (GPL-2.0)، Rufus/ms-sys 
+Bağlantı isteği	طلب اتصال
+Birleştir (defrag)	إلغاء التجزئة
+Birleştiriliyor	جارٍ إلغاء التجزئة
+Birleştiriliyor: 	جارٍ إلغاء التجزئة: 
+Biçimlendir  •  	تهيئة  •  
+Biçimlendiriliyor	جارٍ التهيئة
+Biçimlendirme, imaj yazma ve silme karttaki bütün dosyaları siler. Önce yedek alın.	التهيئة وكتابة الصورة والمسح تحذف جميع ملفات البطاقة. خذ نسخة احتياطية أولًا.
+Biçimlendirme, imaj yazma ve silme karttaki tüm dosyaları siler. Önce yedek alın.	التهيئة وكتابة الصورة والمسح تحذف جميع ملفات البطاقة. خذ نسخة احتياطية أولًا.
+Bu adda bir dosya zaten var: 	يوجد ملف بهذا الاسم: 
+Bu arşiv parolalı	هذا الأرشيف محمي بكلمة مرور
+Bu dosya tanınan bir arşiv değil (zip, 7z, tar, 	هذا الملف ليس أرشيفًا معروفًا (zip، 7z، tar، 
+Bu uygulamanın açılacak ekranı yok	لا يوجد في هذا التطبيق شاشة لفتحها
+Bulunan kart: 	تم العثور على بطاقة: 
+Bölüm 	القسم 
+Bölüm sayısı	عدد الأقسام
+Bölüm sihirbazı	معالج الأقسام
+Bölüm sihirbazı  •  	معالج الأقسام  •  
+Bölüm tablosu	جدول الأقسام
+Bölümler oluşturulsun mu?	إنشاء الأقسام؟
+Bölümler oluşturuluyor	جارٍ إنشاء الأقسام
+Cam	زجاجي
+Diğer telefon izin vermedi	الهاتف الآخر لم يسمح
+Diğer telefonda onay bekleniyor	بانتظار الموافقة على الهاتف الآخر
+Dokun: yakınlaş • İki parmak: büyüt • Uzun bas: klasörü aç	انقر: تكبير • إصبعان: توسيع • ضغط مطول: فتح المجلد
+Dosya bulunamadı	الملف غير موجود
+Dosya ekranı açılamadı.	تعذّر فتح شاشة الملفات.
+Dosya inceleniyor…	جارٍ فحص الملف…
+Dosya kaydetme ekranı açılamadı.	تعذّر فتح شاشة الحفظ.
+Dosya seçici açılamadı.	تعذّر فتح منتقي الملفات.
+Dosyalar AES-256 ile şifrelenir. Bilgisayarda 7-Zip ya da WinRAR ile aynı parolayla açılır. Parolayı unutursanız dosyalar açılamaz.	تُشفّر الملفات بـ AES-256. على الحاسوب تُفتح بـ 7-Zip أو WinRAR بنفس كلمة المرور. إن نسيت كلمة المرور فلن تُفتح الملفات.
+Dosyanın yerini göster	إظهار موقع الملف
+Düz	مسطّح
+Eski kasa	خزنة قديمة
+FAT32 (her cihaz okur, tek dosya en çok 4 GB)	FAT32 (يقرؤه كل جهاز، 4 غيغابايت كحد أقصى للملف)
+FreeDOS açılış kartı hazırlansın mı?	تجهيز بطاقة إقلاع FreeDOS؟
+FreeDOS ile açılabilir yap (BIOS güncellemesi için; FAT32 + MBR)	جعلها قابلة للإقلاع بـ FreeDOS (لتحديث BIOS؛ FAT32 + MBR)
+FreeDOS kartı hazırlanıyor	جارٍ تجهيز بطاقة FreeDOS
+GPT (yalnızca UEFI)	GPT (UEFI فقط)
+GPT (yeni bilgisayarlar için)	GPT (للحواسيب الحديثة)
+Grafit	غرافيت
+Görünüm	المظهر
+Gül	وردي
+Hangi bölüm açılsın?	أي قسم يُفتح؟
+Hangi kasaya?	أي خزنة؟
+Hedef dosya açılamadı	تعذّر فتح الملف الهدف
+Henüz kasa yok. Önce Kasa bölümünden "Kasa oluştur" ile bir kasa oluşturun.	لا توجد خزنة بعد. أنشئ واحدة بـ"إنشاء خزنة" في قسم الخزنة.
+Hex görüntüleyici	عارض سداسي عشري
+Hız testi	اختبار السرعة
+Hız ölçülüyor	جارٍ قياس السرعة
+Hızlı sil (birkaç saniye; bölüm tablosunu ve dosya sistemini siler)	مسح سريع (ثوانٍ؛ يمسح جدول الأقسام ونظام الملفات)
+Hızlı silme	مسح سريع
+ISO dosyası inceleniyor…	جارٍ فحص ISO…
+ISO okunamadı: 	تعذّرت قراءة ISO: 
+Kart adı (isteğe bağlı)	اسم البطاقة (اختياري)
+Kart açılıyor…	جارٍ فتح البطاقة…
+Kart bilgisi	معلومات البطاقة
+Kart bilgisi okunuyor	جارٍ قراءة معلومات البطاقة
+Kart değişmiş; yeni kartta Disk analizine tekrar basın	تغيّرت البطاقة؛ اضغط تحليل القرص مجددًا للبطاقة الجديدة
+Kart okunuyor…	جارٍ قراءة البطاقة…
+Kart okuyucu bulunamadı	لم يُعثر على قارئ بطاقات
+Kart okuyucu bulunamadı.\n\nKartı OTG kart okuyucuya takıp 	لم يُعثر على قارئ بطاقات.\n\nأدخل البطاقة في قارئ OTG ثم 
+Kart okuyucu çıkarıldı	أُزيل قارئ البطاقات
+Kart okuyucu çıkarıldı.	أُزيل قارئ البطاقات.
+Kart okuyucu: 	قارئ البطاقات: 
+Kart silindi. Kullanmak için "Biçimlendir"e basın.	تم مسح البطاقة. اضغط "تهيئة" لاستخدامها.
+Kart siliniyor	جارٍ مسح البطاقة
+Kart yedekleniyor	جارٍ نسخ البطاقة احتياطيًا
+Kart: 	البطاقة: 
+Karta kopyalanıyor	جارٍ النسخ إلى البطاقة
+Kartta açılabilen bölüm yok	لا يمكن فتح أي قسم في البطاقة
+Karttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.\n\n	سيتم مسح جميع ملفات البطاقة ولا يمكن استعادتها.\n\n
+Kartı sil	مسح البطاقة
+Kasa dosyası ve içindeki her şey silinecek.	سيُحذف ملف الخزنة وكل ما بداخله.
+Kasa oluştur	إنشاء خزنة
+Kasa oluşturuluyor	جارٍ إنشاء الخزنة
+Kasa silindi	تم حذف الخزنة
+Kasa çöp kutusuna taşındı	نُقلت الخزنة إلى سلة المحذوفات
+Kasadan çıkar	إخراج من الخزنة
+Kasadan çıkar (telefona taşı)	إخراج من الخزنة (نقل إلى الهاتف)
+Kasaya taşı	نقل إلى الخزنة
+Kasaya taşınıyor	جارٍ النقل إلى الخزنة
+Kasayı sil	حذف الخزنة
+Kehribar	كهرماني
+Kilitle	قفل
+Kilitli • açmak için dokunun	مقفلة • انقر للفتح
+Klasör seçme ekranı açılamadı.	تعذّر فتح منتقي المجلدات.
+Klasör telefona kaydediliyor	جارٍ حفظ المجلد في الهاتف
+Klasör yapısı çok derin	بنية المجلدات عميقة جدًا
+Küme boyutu (FAT32 / exFAT / NTFS)	حجم الكتلة (FAT32 / exFAT / NTFS)
+Lavanta	خزامى
+Listeden kaldır (dosya silinmez)	إزالة من القائمة (يبقى الملف)
+MBR (UEFI + eski BIOS; eski bilgisayarlar için)	MBR (UEFI + BIOS قديم؛ للحواسيب القديمة)
+MBR (açılmazsa bunu deneyin)	MBR (جرّبه إن لم يقلع)
+MBR (önerilen; telefonlar ve kameralar için)	MBR (مُوصى به؛ للهواتف والكاميرات)
+Mercan	مرجاني
+Microsoft hesabı zorunluluğunu atla (yerel hesap)	تخطي حساب Microsoft (حساب محلي)
+NTFS (Windows bilgisayarlar için)	NTFS (لحواسيب Windows)
+Not: telefonlar ve kameralar çoğunlukla yalnızca ilk bölümü görür.	ملاحظة: الهواتف والكاميرات عادةً ترى القسم الأول فقط.
+OTG ile takılan kart ve USB bellek araçları. Root gerekmez.	أدوات للبطاقات وأقراص USB الموصولة عبر OTG. دون روت.
+Okuyucudaki kart çıkarıldı	أُزيلت البطاقة من القارئ
+Okuyucuyu çıkarıp kartı kullanabilirsiniz.	يمكنك إزالة القارئ واستخدام البطاقة.
+Okyanus	محيطي
+Oyun inceleniyor…	جارٍ فحص اللعبة…
+Oyun kodu: 	رمز اللعبة: 
+Oyun kopyalanıyor	جارٍ نسخ اللعبة
+Oyun okunamadı: 	تعذّرت قراءة اللعبة: 
+PS2 oyunu ekle	إضافة لعبة PS2
+PS2 oyunu karta eklensin mi?	إضافة لعبة PS2 إلى البطاقة؟
+Parola (isteğe bağlı)	كلمة المرور (اختياري)
+Parolalı ZIP dosyaları	ملفات ZIP محمية بكلمة مرور
+Parolalı ZIP dosyası (AES-256)	ملف ZIP محمي بكلمة مرور (AES-256)
+Reddet	رفض
+Renk	اللون
+Seri no: 	الرقم التسلسلي: 
+Sil ve biçimlendir	مسح وتهيئة
+Sil ve hazırla	مسح وتجهيز
+Sil ve oluştur	مسح وإنشاء
+Sil ve yaz	مسح وكتابة
+Stil	النمط
+TAR.GZ Linux ve Mac'te yaygındır; parola desteklemez.	TAR.GZ شائع في Linux وMac؛ لا يدعم كلمة المرور.
+Tam sil (kartın tamamını sıfırla doldurur; uzun sürer)	مسح كامل (يملأ البطاقة بالأصفار؛ يستغرق وقتًا)
+Tam silme	مسح كامل
+Tamamlandı. Kart 	تم. البطاقة 
+Tara	بحث
+Tarama başlatılamadı: 	تعذّر بدء البحث: 
+Tarama desteklenmiyor	البحث غير مدعوم
+Taşı (diğer paneldeki klasöre)	نقل (إلى مجلد اللوحة الأخرى)
+Telefon bulunamadı. Diğer telefonda sunucunun açık ve iki telefonun aynı WiFi'de olduğundan emin olun.	لم يُعثر على هاتف. تأكد أن الخادم يعمل في الهاتف الآخر وأن الهاتفين على نفس WiFi.
+Telefona kaydediliyor	جارٍ الحفظ في الهاتف
+Telefona kaydet	حفظ في الهاتف
+Tema	السمة
+Turkuaz	فيروزي
+Turuncu	برتقالي
+Tüm araçlar	كل الأدوات
+USB izni bekleniyor…	بانتظار إذن USB…
+USB izni verilmedi	رُفض إذن USB
+USB izni verilmedi. "Yenile"ye basıp izin verin.	رُفض إذن USB. اضغط "تحديث" واسمح به.
+USB kart açılıyor	جارٍ فتح بطاقة USB
+USB kart – 	بطاقة USB – 
+USB kimliği: %04X:%04X\n	معرّف USB: %04X:%04X\n
+Windows 11 denetimlerini atla (TPM, Güvenli Önyükleme, RAM)	تخطي فحوصات Windows 11 (TPM، Secure Boot، RAM)
+Windows kartı hazırlansın mı?	تجهيز بطاقة Windows؟
+Windows kartı hazırlanıyor	جارٍ تجهيز بطاقة Windows
+Windows kurulum kartı	بطاقة تثبيت Windows
+Windows kurulum kartı (ISO)	بطاقة تثبيت Windows (ISO)
+Yazılan veri doğrulanamadı; kart bozuk ya da sahte olabilir	تعذّر التحقق من البيانات المكتوبة؛ قد تكون البطاقة تالفة أو مزيفة
+Yazılan veri doğrulanıyor… Kartı çıkarmayın.	جارٍ التحقق من البيانات… لا تُخرج البطاقة.
+Yazılırsa bilgisayar bu karttan açılmayabilir.	إن كُتب، قد لا يقلع الحاسوب من هذه البطاقة.
+Yedek al	نسخ احتياطي
+Yedek alındı (	اكتمل النسخ الاحتياطي (
+Yedek dosyası oluşturulamadı	تعذّر إنشاء ملف النسخة الاحتياطية
+Yeni kart okundu	تم اكتشاف بطاقة جديدة
+Yeniden adlandırılamadı	تعذّرت إعادة التسمية
+Yer:	الموقع:
+ZIP her yerde açılır. Parola verirseniz AES-256 ile şifrelenir.	ZIP يُفتح في كل مكان. مع كلمة مرور يُشفّر بـ AES-256.
+ZIP içine göz atılamadı (	تعذّر تصفح ZIP (
+ZIP'in kaydedileceği klasörü açın	افتح المجلد الذي سيُحفظ فيه ZIP
+Zümrüt	زمردي
+\n(Bu uygulama parçalı APK kullanıyor; yalnızca ana parça kaydedildi)	\n(هذا التطبيق يستخدم APK مقسّمًا؛ حُفظ الجزء الأساسي فقط)
+\nBu bölüm salt okunur açıldı.	\nفُتح هذا القسم للقراءة فقط.
+\nBölüm tablosu: 	\nجدول الأقسام: 
+\nKart: 	\nالبطاقة: 
+\nKarttaki BÜTÜN dosyalar silinecek ve geri 	\nسيتم مسح جميع ملفات البطاقة ولا 
+\nKüme: 	\nالكتلة: 
+\n\nDosya indirip yükleyebilirsiniz. Uygulama açıkken çalışır; işiniz 	\n\nيمكنك تنزيل الملفات ورفعها. يعمل والتطبيق مفتوح؛ أوقفه 
+\n\nGPT seçilirse kart yalnızca UEFI ile, MBR seçilirse eski BIOS'lu 	\n\nمع GPT تقلع البطاقة عبر UEFI فقط؛ ومع MBR تقلع أيضًا على BIOS القديم 
+\n\nKart yalnızca UEFI ile açılır (2012 sonrası bilgisayarların çoğu).	\n\nتقلع البطاقة عبر UEFI فقط (معظم الحواسيب بعد 2012).
+\n\nKarttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.	\n\nسيتم مسح جميع ملفات البطاقة ولا يمكن استعادتها.
+\n\nKarttaki dosyalar silinmez; oyun OPL'nin okuyacağı adla eklenir.	\n\nتبقى ملفات البطاقة؛ تُضاف اللعبة بالاسم الذي يقرؤه OPL.
+\n\nSildikten sonra kartı kullanmak için 	\n\nبعد المسح، لاستخدام البطاقة 
+\n\nUyarı: bu dosya doğrudan yazılmaya uygun bir disk imajına 	\n\nتحذير: هذا الملف لا يبدو صورة قرص 
+\n\ninstall.wim 4 GB'tan büyük; 	\n\ninstall.wim أكبر من 4 غيغابايت؛ 
+\n\nİşlem kartın hızına göre 10-40 dakika 	\n\nحسب سرعة البطاقة قد يستغرق 10-40 دقيقة 
+bağlandı	متصل
+benzemiyor (örneğin Windows kurulum ISO'ları bu yöntemle çalışmaz). 	يمكن كتابتها مباشرة (مثلًا ملفات ISO لتثبيت Windows لا تعمل هكذا). 
+bilgisayarlarda da açılır.	على الحواسيب أيضًا.
+bitince kapatın.	عند الانتهاء.
+biçimlendirin.	قم بتهيئتها.
+biçimlendirmeniz gerekir.	تحتاج إلى تهيئتها.
+bu telefonun dosyalarına erişmek istiyor. İzin verilsin mi?	يريد الوصول إلى ملفات هذا الهاتف. السماح؟
+dosya	ملفات
+exFAT (4 GB'tan büyük dosyalar, 64 GB+ kartlar)	exFAT (ملفات أكبر من 4 غيغابايت، بطاقات 64 غيغابايت+)
+ext4 (Linux, Raspberry Pi, bazı Android cihazlar)	ext4 (Linux، Raspberry Pi، بعض أجهزة Android)
+içi • uzun bas: kapat	المحتوى • ضغط مطول: إغلاق
+klasörüne açıldı	استُخرج إلى المجلد
+okunur 	قابل للقراءة 
+okuyucuyu telefona bağlayın.	وصّل القارئ بالهاتف.
+oluşturuldu	تم الإنشاء
+seçin.	اختر.
+sürebilir. Telefonu şarja takmanız önerilir.	. يُنصح بشحن الهاتف.
+tar.gz, tar.xz, tar.bz2 ya da ISO olmalı)	tar.gz، tar.xz، tar.bz2 أو ISO)
+tema:Açık	فاتح
+tema:Koyu	داكن
+tema:Sistem	النظام
+yazılır 	قابل للكتابة 
+Çok büyük	كبير جدًا
+Ön izleme	معاينة
+Önbellek oluşturulamadı	تعذّر إنشاء ذاكرة التخزين المؤقت
+Önce diğer panelde telefondaki bir klasöre dokunun	انقر أولًا على مجلد في الهاتف في اللوحة الأخرى
+Üretici: 	الشركة المصنعة: 
+Ürün: 	المنتج: 
+İmaj karta yazılsın mı?	كتابة الصورة على البطاقة؟
+İmaj yaz	كتابة صورة
+İmaj yazılıyor	جارٍ كتابة الصورة
+İnceleniyor: 	جارٍ البحث: 
+İptal edildi. Yazma işlemi yarıda kaldıysa kartı kullanmadan önce 	أُلغي. إن توقفت الكتابة في المنتصف، فقبل استخدام البطاقة 
+İçindekileri birleştir (defrag)	إلغاء تجزئة المحتوى
+Şuraya taşınacak:	سيُنقل إلى:
+… Kartı çıkarmayın, uygulamayı kapatmayın.	… لا تُخرج البطاقة ولا تغلق التطبيق.
+… ve 	… و 
+⬆ Yukarı	⬆ أعلى
+💾 Kaydet	💾 حفظ
+📁  Dosyalar	📁  الملفات
+Uygulama son kez hatayla kapandı. Kayıt: 	توقف التطبيق بخطأ في المرة السابقة. السجل: 

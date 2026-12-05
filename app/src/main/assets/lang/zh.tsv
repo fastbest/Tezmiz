@@ -377,3 +377,258 @@ Oynatma hızı	播放速度
 Bu Android sürümünde hız ayarı yok	此 Android 版本不支持调速
 Resim içinde resim kullanılamıyor	画中画不可用
 Sayfaya git	转到页面
+   kod: 	   代码： 
+   kullanıcı: kart   parola: 	   用户：kart   密码： 
+  (ilk 4 MB, salt okunur)	  （前 4 MB，只读）
+ (en çok 200 satır)	 （最多 200 行）
+ bayt)\n	 字节）\n
+ bölüm oluşturuldu.\n\n	 个分区已创建。\n\n
+ dosya "	 文件“
+ dosya birleştirildi.	 个文件已整理。
+ dosya birleştirilemedi: 	 个文件无法整理： 
+ dosya incelendi, 	 个文件已检查， 
+ dosya karta kopyalandı.	 个文件已复制到存储卡。
+ dosya).	 个文件）。
+ gerekli, 	 需要， 
+ için boyut girin.	 请输入大小。
+ kart, sıkıştırılmış 	 存储卡，压缩后 
+ klasörü kaydedildi (	 文件夹已保存（
+ klasörü oluşturulamadı	 无法创建文件夹
+ olarak biçimlendirildi.\n\n	 已格式化为\n\n
+ olarak biçimlendirilsin mi?	 — 现在格式化？
+ oluşturulamadı	 无法创建
+ oluşturuldu (	 已创建（
+ oluşturuldu.	 已创建。
+ parçaya bölünecek.	 个部分将被创建。
+ satır)	 行）
+ tablo	 个表
+ telefona kaydedildi.	 已保存到手机。
+ yazıldı ve doğrulandı.\n\nOkuyucuyu çıkarabilirsiniz.	 已写入并校验。\n\n可以拔出读卡器。
+(GPL), Apache Commons Compress ve Net (Apache-2.0), 	(GPL)、Apache Commons Compress 和 Net (Apache-2.0)、 
++ Dosya ekle	+ 添加文件
++ Klasör	+ 文件夹
+.img.gz dosyası).\n\nGeri yüklemek için "İmaj yaz" ile bu dosyayı 	.img.gz 文件）。\n\n恢复时，用“写入镜像”写入此文件 
+7z en iyi sıkıştırmayı yapar. Parola verirseniz dosya adları da gizlenir.	7z 压缩率最高。设置密码后文件名也会隐藏。
+APK kopyalanıyor	正在复制 APK
+APK paylaş	分享 APK
+APK'yı paylaş	分享 APK
+APK'yı yedekle (İndirilenler/APK)	备份 APK（下载/APK）
+Aranıyor… Diğer telefonda WiFi dosya paylaşımı › Sunucu açık olmalı.	正在搜索… 另一台手机需开启 WiFi 文件共享 › 服务器。
+Arşiv / ISO aç (zip, 7z, tar, iso)	打开压缩包 / ISO（zip、7z、tar、iso）
+Arşiv oluştur	创建压缩包
+Aynı WiFi'deki telefonları bul	查找同一 WiFi 下的手机
+Açık kaynak bileşenler: ntfs-3g (GPL-2.0), Rufus/ms-sys 	开源组件：ntfs-3g (GPL-2.0)、Rufus/ms-sys 
+Bağlantı isteği	连接请求
+Birleştir (defrag)	碎片整理
+Birleştiriliyor	正在整理
+Birleştiriliyor: 	正在整理： 
+Biçimlendir  •  	格式化  •  
+Biçimlendiriliyor	正在格式化
+Biçimlendirme, imaj yazma ve silme karttaki bütün dosyaları siler. Önce yedek alın.	格式化、写入镜像和擦除会删除卡上所有文件。请先备份。
+Biçimlendirme, imaj yazma ve silme karttaki tüm dosyaları siler. Önce yedek alın.	格式化、写入镜像和擦除会删除卡上所有文件。请先备份。
+Bu adda bir dosya zaten var: 	已存在同名文件： 
+Bu arşiv parolalı	此压缩包有密码保护
+Bu dosya tanınan bir arşiv değil (zip, 7z, tar, 	此文件不是可识别的压缩包（zip、7z、tar、 
+Bu uygulamanın açılacak ekranı yok	此应用没有可打开的界面
+Bulunan kart: 	找到存储卡： 
+Bölüm 	分区 
+Bölüm sayısı	分区数量
+Bölüm sihirbazı	分区向导
+Bölüm sihirbazı  •  	分区向导  •  
+Bölüm tablosu	分区表
+Bölümler oluşturulsun mu?	创建这些分区？
+Bölümler oluşturuluyor	正在创建分区
+Cam	玻璃
+Diğer telefon izin vermedi	另一台手机未允许
+Diğer telefonda onay bekleniyor	等待另一台手机确认
+Dokun: yakınlaş • İki parmak: büyüt • Uzun bas: klasörü aç	点按：放大 • 双指：缩放 • 长按：打开文件夹
+Dosya bulunamadı	找不到文件
+Dosya ekranı açılamadı.	无法打开文件界面。
+Dosya inceleniyor…	正在检查文件…
+Dosya kaydetme ekranı açılamadı.	无法打开保存界面。
+Dosya seçici açılamadı.	无法打开文件选择器。
+Dosyalar AES-256 ile şifrelenir. Bilgisayarda 7-Zip ya da WinRAR ile aynı parolayla açılır. Parolayı unutursanız dosyalar açılamaz.	文件使用 AES-256 加密。在电脑上可用 7-Zip 或 WinRAR 以相同密码打开。忘记密码将无法打开文件。
+Dosyanın yerini göster	显示文件位置
+Düz	扁平
+Eski kasa	旧保险箱
+FAT32 (her cihaz okur, tek dosya en çok 4 GB)	FAT32（所有设备可读，单个文件最大 4 GB）
+FreeDOS açılış kartı hazırlansın mı?	准备 FreeDOS 启动卡？
+FreeDOS ile açılabilir yap (BIOS güncellemesi için; FAT32 + MBR)	用 FreeDOS 制作启动卡（用于 BIOS 更新；FAT32 + MBR）
+FreeDOS kartı hazırlanıyor	正在准备 FreeDOS 卡
+GPT (yalnızca UEFI)	GPT（仅 UEFI）
+GPT (yeni bilgisayarlar için)	GPT（适用于较新电脑）
+Grafit	石墨
+Görünüm	外观
+Gül	玫瑰
+Hangi bölüm açılsın?	打开哪个分区？
+Hangi kasaya?	哪个保险箱？
+Hedef dosya açılamadı	无法打开目标文件
+Henüz kasa yok. Önce Kasa bölümünden "Kasa oluştur" ile bir kasa oluşturun.	还没有保险箱。请在保险箱部分用“创建保险箱”创建。
+Hex görüntüleyici	十六进制查看器
+Hız testi	速度测试
+Hız ölçülüyor	正在测速
+Hızlı sil (birkaç saniye; bölüm tablosunu ve dosya sistemini siler)	快速擦除（几秒；擦除分区表和文件系统）
+Hızlı silme	快速擦除
+ISO dosyası inceleniyor…	正在检查 ISO…
+ISO okunamadı: 	无法读取 ISO： 
+Kart adı (isteğe bağlı)	存储卡名称（可选）
+Kart açılıyor…	正在打开存储卡…
+Kart bilgisi	存储卡信息
+Kart bilgisi okunuyor	正在读取存储卡信息
+Kart değişmiş; yeni kartta Disk analizine tekrar basın	存储卡已更换；请重新进行磁盘分析
+Kart okunuyor…	正在读取存储卡…
+Kart okuyucu bulunamadı	未找到读卡器
+Kart okuyucu bulunamadı.\n\nKartı OTG kart okuyucuya takıp 	未找到读卡器。\n\n请将存储卡插入 OTG 读卡器并 
+Kart okuyucu çıkarıldı	读卡器已移除
+Kart okuyucu çıkarıldı.	读卡器已移除。
+Kart okuyucu: 	读卡器： 
+Kart silindi. Kullanmak için "Biçimlendir"e basın.	存储卡已擦除。按“格式化”后即可使用。
+Kart siliniyor	正在擦除存储卡
+Kart yedekleniyor	正在备份存储卡
+Kart: 	存储卡： 
+Karta kopyalanıyor	正在复制到存储卡
+Kartta açılabilen bölüm yok	存储卡上没有可打开的分区
+Karttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.\n\n	存储卡上的所有文件将被删除且无法恢复。\n\n
+Kartı sil	擦除存储卡
+Kasa dosyası ve içindeki her şey silinecek.	保险箱文件及其中所有内容将被删除。
+Kasa oluştur	创建保险箱
+Kasa oluşturuluyor	正在创建保险箱
+Kasa silindi	保险箱已删除
+Kasa çöp kutusuna taşındı	保险箱已移至回收站
+Kasadan çıkar	移出保险箱
+Kasadan çıkar (telefona taşı)	移出保险箱（移到手机）
+Kasaya taşı	移入保险箱
+Kasaya taşınıyor	正在移入保险箱
+Kasayı sil	删除保险箱
+Kehribar	琥珀
+Kilitle	锁定
+Kilitli • açmak için dokunun	已锁定 • 点按打开
+Klasör seçme ekranı açılamadı.	无法打开文件夹选择器。
+Klasör telefona kaydediliyor	正在将文件夹保存到手机
+Klasör yapısı çok derin	文件夹层级过深
+Küme boyutu (FAT32 / exFAT / NTFS)	簇大小（FAT32 / exFAT / NTFS）
+Lavanta	薰衣草
+Listeden kaldır (dosya silinmez)	从列表移除（保留文件）
+MBR (UEFI + eski BIOS; eski bilgisayarlar için)	MBR（UEFI + 传统 BIOS；适用于旧电脑）
+MBR (açılmazsa bunu deneyin)	MBR（无法启动时尝试）
+MBR (önerilen; telefonlar ve kameralar için)	MBR（推荐；适用于手机和相机）
+Mercan	珊瑚
+Microsoft hesabı zorunluluğunu atla (yerel hesap)	跳过 Microsoft 账户（本地账户）
+NTFS (Windows bilgisayarlar için)	NTFS（适用于 Windows 电脑）
+Not: telefonlar ve kameralar çoğunlukla yalnızca ilk bölümü görür.	注意：手机和相机通常只识别第一个分区。
+OTG ile takılan kart ve USB bellek araçları. Root gerekmez.	通过 OTG 连接的存储卡和 U 盘工具。无需 root。
+Okuyucudaki kart çıkarıldı	存储卡已从读卡器取出
+Okuyucuyu çıkarıp kartı kullanabilirsiniz.	可以拔出读卡器并使用存储卡。
+Okyanus	海洋
+Oyun inceleniyor…	正在检查游戏…
+Oyun kodu: 	游戏代码： 
+Oyun kopyalanıyor	正在复制游戏
+Oyun okunamadı: 	无法读取游戏： 
+PS2 oyunu ekle	添加 PS2 游戏
+PS2 oyunu karta eklensin mi?	将 PS2 游戏添加到存储卡？
+Parola (isteğe bağlı)	密码（可选）
+Parolalı ZIP dosyaları	带密码的 ZIP 文件
+Parolalı ZIP dosyası (AES-256)	带密码的 ZIP 文件（AES-256）
+Reddet	拒绝
+Renk	颜色
+Seri no: 	序列号： 
+Sil ve biçimlendir	擦除并格式化
+Sil ve hazırla	擦除并准备
+Sil ve oluştur	擦除并创建
+Sil ve yaz	擦除并写入
+Stil	样式
+TAR.GZ Linux ve Mac'te yaygındır; parola desteklemez.	TAR.GZ 在 Linux 和 Mac 上常用；不支持密码。
+Tam sil (kartın tamamını sıfırla doldurur; uzun sürer)	完全擦除（用零填满整张卡；耗时较长）
+Tam silme	完全擦除
+Tamamlandı. Kart 	完成。存储卡 
+Tara	扫描
+Tarama başlatılamadı: 	无法开始扫描： 
+Tarama desteklenmiyor	不支持扫描
+Taşı (diğer paneldeki klasöre)	移动（到另一面板的文件夹）
+Telefon bulunamadı. Diğer telefonda sunucunun açık ve iki telefonun aynı WiFi'de olduğundan emin olun.	未找到手机。请确认另一台手机已开启服务器且两台手机在同一 WiFi。
+Telefona kaydediliyor	正在保存到手机
+Telefona kaydet	保存到手机
+Tema	主题
+Turkuaz	青绿
+Turuncu	橙色
+Tüm araçlar	全部工具
+USB izni bekleniyor…	等待 USB 权限…
+USB izni verilmedi	USB 权限被拒绝
+USB izni verilmedi. "Yenile"ye basıp izin verin.	USB 权限被拒绝。请按“刷新”并允许。
+USB kart açılıyor	正在打开 USB 存储卡
+USB kart – 	USB 存储卡 – 
+USB kimliği: %04X:%04X\n	USB ID：%04X:%04X\n
+Windows 11 denetimlerini atla (TPM, Güvenli Önyükleme, RAM)	跳过 Windows 11 检查（TPM、安全启动、内存）
+Windows kartı hazırlansın mı?	准备 Windows 卡？
+Windows kartı hazırlanıyor	正在准备 Windows 卡
+Windows kurulum kartı	Windows 安装卡
+Windows kurulum kartı (ISO)	Windows 安装卡（ISO）
+Yazılan veri doğrulanamadı; kart bozuk ya da sahte olabilir	无法校验写入的数据；存储卡可能已损坏或为假卡
+Yazılan veri doğrulanıyor… Kartı çıkarmayın.	正在校验写入的数据… 请勿取出存储卡。
+Yazılırsa bilgisayar bu karttan açılmayabilir.	写入后电脑可能无法从此卡启动。
+Yedek al	备份
+Yedek alındı (	备份完成（
+Yedek dosyası oluşturulamadı	无法创建备份文件
+Yeni kart okundu	检测到新存储卡
+Yeniden adlandırılamadı	无法重命名
+Yer:	位置：
+ZIP her yerde açılır. Parola verirseniz AES-256 ile şifrelenir.	ZIP 到处都能打开。设置密码后使用 AES-256 加密。
+ZIP içine göz atılamadı (	无法浏览 ZIP（
+ZIP'in kaydedileceği klasörü açın	打开要保存 ZIP 的文件夹
+Zümrüt	翡翠
+\n(Bu uygulama parçalı APK kullanıyor; yalnızca ana parça kaydedildi)	\n（此应用使用拆分 APK；仅保存了基础部分）
+\nBu bölüm salt okunur açıldı.	\n此分区以只读方式打开。
+\nBölüm tablosu: 	\n分区表： 
+\nKart: 	\n存储卡： 
+\nKarttaki BÜTÜN dosyalar silinecek ve geri 	\n存储卡上的所有文件将被删除且无法 
+\nKüme: 	\n簇： 
+\n\nDosya indirip yükleyebilirsiniz. Uygulama açıkken çalışır; işiniz 	\n\n可以下载和上传文件。应用打开时有效；用完请关闭 
+\n\nGPT seçilirse kart yalnızca UEFI ile, MBR seçilirse eski BIOS'lu 	\n\nGPT 卡只能通过 UEFI 启动；MBR 也可在传统 BIOS 上启动 
+\n\nKart yalnızca UEFI ile açılır (2012 sonrası bilgisayarların çoğu).	\n\n此卡只能通过 UEFI 启动（2012 年后的大多数电脑）。
+\n\nKarttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.	\n\n存储卡上的所有文件将被删除且无法恢复。
+\n\nKarttaki dosyalar silinmez; oyun OPL'nin okuyacağı adla eklenir.	\n\n卡上文件会保留；游戏将以 OPL 读取的名称添加。
+\n\nSildikten sonra kartı kullanmak için 	\n\n擦除后，要使用存储卡 
+\n\nUyarı: bu dosya doğrudan yazılmaya uygun bir disk imajına 	\n\n警告：此文件看起来不像磁盘镜像 
+\n\ninstall.wim 4 GB'tan büyük; 	\n\ninstall.wim 大于 4 GB； 
+\n\nİşlem kartın hızına göre 10-40 dakika 	\n\n根据存储卡速度，可能需要 10-40 分钟 
+bağlandı	已连接
+benzemiyor (örneğin Windows kurulum ISO'ları bu yöntemle çalışmaz). 	可直接写入的镜像（例如 Windows 安装 ISO 不能这样写入）。 
+bilgisayarlarda da açılır.	电脑上也可以。
+bitince kapatın.	完成后。
+biçimlendirin.	请格式化。
+biçimlendirmeniz gerekir.	需要格式化。
+bu telefonun dosyalarına erişmek istiyor. İzin verilsin mi?	想要访问此手机的文件。允许吗？
+dosya	个文件
+exFAT (4 GB'tan büyük dosyalar, 64 GB+ kartlar)	exFAT（超过 4 GB 的文件，64 GB 以上的卡）
+ext4 (Linux, Raspberry Pi, bazı Android cihazlar)	ext4（Linux、树莓派、部分 Android 设备）
+içi • uzun bas: kapat	内容 • 长按：关闭
+klasörüne açıldı	已解压到文件夹
+okunur 	可读 
+okuyucuyu telefona bağlayın.	请将读卡器连接到手机。
+oluşturuldu	已创建
+seçin.	选择。
+sürebilir. Telefonu şarja takmanız önerilir.	。建议给手机充电。
+tar.gz, tar.xz, tar.bz2 ya da ISO olmalı)	tar.gz、tar.xz、tar.bz2 或 ISO）
+tema:Açık	浅色
+tema:Koyu	深色
+tema:Sistem	系统
+yazılır 	可写 
+Çok büyük	特大
+Ön izleme	预览
+Önbellek oluşturulamadı	无法创建缓存
+Önce diğer panelde telefondaki bir klasöre dokunun	请先在另一面板中点按一个手机文件夹
+Üretici: 	制造商： 
+Ürün: 	产品： 
+İmaj karta yazılsın mı?	将镜像写入存储卡？
+İmaj yaz	写入镜像
+İmaj yazılıyor	正在写入镜像
+İnceleniyor: 	正在扫描： 
+İptal edildi. Yazma işlemi yarıda kaldıysa kartı kullanmadan önce 	已取消。如果写入中途停止，使用存储卡前 
+İçindekileri birleştir (defrag)	整理内容碎片
+Şuraya taşınacak:	将移动到：
+… Kartı çıkarmayın, uygulamayı kapatmayın.	… 请勿取出存储卡或关闭应用。
+… ve 	… 以及 
+⬆ Yukarı	⬆ 上级
+💾 Kaydet	💾 保存
+📁  Dosyalar	📁  文件
+Uygulama son kez hatayla kapandı. Kayıt: 	应用上次异常退出。日志：

@@ -376,3 +376,258 @@ Oynatma hızı	प्लेबैक गति
 Bu Android sürümünde hız ayarı yok	इस Android संस्करण में गति नियंत्रण नहीं है
 Resim içinde resim kullanılamıyor	पिक्चर-इन-पिक्चर उपलब्ध नहीं
 Sayfaya git	पृष्ठ पर जाएँ
+   kod: 	   कोड: 
+   kullanıcı: kart   parola: 	   उपयोगकर्ता: kart   पासवर्ड: 
+  (ilk 4 MB, salt okunur)	  (पहले 4 MB, केवल पढ़ने योग्य)
+ (en çok 200 satır)	 (अधिकतम 200 पंक्तियाँ)
+ bayt)\n	 बाइट)\n
+ bölüm oluşturuldu.\n\n	 विभाजन बनाए गए।\n\n
+ dosya "	 फ़ाइल "
+ dosya birleştirildi.	 फ़ाइलें डीफ़्रैग की गईं।
+ dosya birleştirilemedi: 	 फ़ाइलें डीफ़्रैग नहीं हो सकीं: 
+ dosya incelendi, 	 फ़ाइलें जाँची गईं, 
+ dosya karta kopyalandı.	 फ़ाइलें कार्ड पर कॉपी की गईं।
+ dosya).	 फ़ाइलें)।
+ gerekli, 	 आवश्यक, 
+ için boyut girin.	 आकार दर्ज करें।
+ kart, sıkıştırılmış 	 कार्ड, संपीड़ित 
+ klasörü kaydedildi (	 फ़ोल्डर सहेजा गया (
+ klasörü oluşturulamadı	 फ़ोल्डर नहीं बनाया जा सका
+ olarak biçimlendirildi.\n\n	 के रूप में फ़ॉर्मेट किया गया\n\n
+ olarak biçimlendirilsin mi?	 — अभी फ़ॉर्मेट करें?
+ oluşturulamadı	 नहीं बनाया जा सका
+ oluşturuldu (	 बनाया गया (
+ oluşturuldu.	 बनाया गया।
+ parçaya bölünecek.	 भाग बनाए जाएँगे।
+ satır)	 पंक्तियाँ)
+ tablo	 तालिकाएँ
+ telefona kaydedildi.	 फ़ोन में सहेजा गया।
+ yazıldı ve doğrulandı.\n\nOkuyucuyu çıkarabilirsiniz.	 लिखा और सत्यापित किया गया।\n\nआप रीडर निकाल सकते हैं।
+(GPL), Apache Commons Compress ve Net (Apache-2.0), 	(GPL), Apache Commons Compress और Net (Apache-2.0), 
++ Dosya ekle	+ फ़ाइल जोड़ें
++ Klasör	+ फ़ोल्डर
+.img.gz dosyası).\n\nGeri yüklemek için "İmaj yaz" ile bu dosyayı 	.img.gz फ़ाइल)।\n\nपुनर्स्थापित करने के लिए इस फ़ाइल को "इमेज लिखें" से 
+7z en iyi sıkıştırmayı yapar. Parola verirseniz dosya adları da gizlenir.	7z सबसे अच्छा संपीड़न करता है। पासवर्ड देने पर फ़ाइल नाम भी छिप जाते हैं।
+APK kopyalanıyor	APK कॉपी हो रहा है
+APK paylaş	APK साझा करें
+APK'yı paylaş	APK साझा करें
+APK'yı yedekle (İndirilenler/APK)	APK का बैकअप लें (डाउनलोड/APK)
+Aranıyor… Diğer telefonda WiFi dosya paylaşımı › Sunucu açık olmalı.	खोज रहे हैं… दूसरे फ़ोन में WiFi फ़ाइल साझा › सर्वर चालू होना चाहिए।
+Arşiv / ISO aç (zip, 7z, tar, iso)	आर्काइव / ISO खोलें (zip, 7z, tar, iso)
+Arşiv oluştur	आर्काइव बनाएँ
+Aynı WiFi'deki telefonları bul	उसी WiFi पर फ़ोन खोजें
+Açık kaynak bileşenler: ntfs-3g (GPL-2.0), Rufus/ms-sys 	ओपन सोर्स घटक: ntfs-3g (GPL-2.0), Rufus/ms-sys 
+Bağlantı isteği	कनेक्शन अनुरोध
+Birleştir (defrag)	डीफ़्रैग करें
+Birleştiriliyor	डीफ़्रैग हो रहा है
+Birleştiriliyor: 	डीफ़्रैग हो रहा है: 
+Biçimlendir  •  	फ़ॉर्मेट  •  
+Biçimlendiriliyor	फ़ॉर्मेट हो रहा है
+Biçimlendirme, imaj yazma ve silme karttaki bütün dosyaları siler. Önce yedek alın.	फ़ॉर्मेट, इमेज लिखना और मिटाना कार्ड की सभी फ़ाइलें हटा देते हैं। पहले बैकअप लें।
+Biçimlendirme, imaj yazma ve silme karttaki tüm dosyaları siler. Önce yedek alın.	फ़ॉर्मेट, इमेज लिखना और मिटाना कार्ड की सभी फ़ाइलें हटा देते हैं। पहले बैकअप लें।
+Bu adda bir dosya zaten var: 	इस नाम की फ़ाइल पहले से है: 
+Bu arşiv parolalı	यह आर्काइव पासवर्ड से सुरक्षित है
+Bu dosya tanınan bir arşiv değil (zip, 7z, tar, 	यह फ़ाइल पहचाना गया आर्काइव नहीं है (zip, 7z, tar, 
+Bu uygulamanın açılacak ekranı yok	इस ऐप में खोलने के लिए कोई स्क्रीन नहीं है
+Bulunan kart: 	कार्ड मिला: 
+Bölüm 	विभाजन 
+Bölüm sayısı	विभाजनों की संख्या
+Bölüm sihirbazı	विभाजन सहायक
+Bölüm sihirbazı  •  	विभाजन सहायक  •  
+Bölüm tablosu	विभाजन तालिका
+Bölümler oluşturulsun mu?	विभाजन बनाएँ?
+Bölümler oluşturuluyor	विभाजन बनाए जा रहे हैं
+Cam	काँच
+Diğer telefon izin vermedi	दूसरे फ़ोन ने अनुमति नहीं दी
+Diğer telefonda onay bekleniyor	दूसरे फ़ोन पर स्वीकृति की प्रतीक्षा
+Dokun: yakınlaş • İki parmak: büyüt • Uzun bas: klasörü aç	टैप: ज़ूम • दो उँगलियाँ: बड़ा करें • लंबा दबाएँ: फ़ोल्डर खोलें
+Dosya bulunamadı	फ़ाइल नहीं मिली
+Dosya ekranı açılamadı.	फ़ाइल स्क्रीन नहीं खुल सकी।
+Dosya inceleniyor…	फ़ाइल जाँची जा रही है…
+Dosya kaydetme ekranı açılamadı.	सहेजने की स्क्रीन नहीं खुल सकी।
+Dosya seçici açılamadı.	फ़ाइल चयनकर्ता नहीं खुल सका।
+Dosyalar AES-256 ile şifrelenir. Bilgisayarda 7-Zip ya da WinRAR ile aynı parolayla açılır. Parolayı unutursanız dosyalar açılamaz.	फ़ाइलें AES-256 से एन्क्रिप्ट होती हैं। कंप्यूटर पर 7-Zip या WinRAR में उसी पासवर्ड से खुलती हैं। पासवर्ड भूल गए तो फ़ाइलें नहीं खुलेंगी।
+Dosyanın yerini göster	फ़ाइल का स्थान दिखाएँ
+Düz	सपाट
+Eski kasa	पुरानी तिजोरी
+FAT32 (her cihaz okur, tek dosya en çok 4 GB)	FAT32 (हर डिवाइस पढ़ सके, प्रति फ़ाइल अधिकतम 4 GB)
+FreeDOS açılış kartı hazırlansın mı?	FreeDOS बूट कार्ड तैयार करें?
+FreeDOS ile açılabilir yap (BIOS güncellemesi için; FAT32 + MBR)	FreeDOS से बूट योग्य बनाएँ (BIOS अपडेट के लिए; FAT32 + MBR)
+FreeDOS kartı hazırlanıyor	FreeDOS कार्ड तैयार हो रहा है
+GPT (yalnızca UEFI)	GPT (केवल UEFI)
+GPT (yeni bilgisayarlar için)	GPT (नए कंप्यूटरों के लिए)
+Grafit	ग्रेफ़ाइट
+Görünüm	रूप-रंग
+Gül	गुलाबी
+Hangi bölüm açılsın?	कौन सा विभाजन खोलें?
+Hangi kasaya?	कौन सी तिजोरी?
+Hedef dosya açılamadı	लक्ष्य फ़ाइल नहीं खुल सकी
+Henüz kasa yok. Önce Kasa bölümünden "Kasa oluştur" ile bir kasa oluşturun.	अभी कोई तिजोरी नहीं। तिजोरी अनुभाग में "तिजोरी बनाएँ" से बनाएँ।
+Hex görüntüleyici	हेक्स व्यूअर
+Hız testi	गति परीक्षण
+Hız ölçülüyor	गति मापी जा रही है
+Hızlı sil (birkaç saniye; bölüm tablosunu ve dosya sistemini siler)	त्वरित मिटाना (कुछ सेकंड; विभाजन तालिका और फ़ाइल सिस्टम मिटाता है)
+Hızlı silme	त्वरित मिटाना
+ISO dosyası inceleniyor…	ISO जाँचा जा रहा है…
+ISO okunamadı: 	ISO पढ़ा नहीं जा सका: 
+Kart adı (isteğe bağlı)	कार्ड का नाम (वैकल्पिक)
+Kart açılıyor…	कार्ड खुल रहा है…
+Kart bilgisi	कार्ड जानकारी
+Kart bilgisi okunuyor	कार्ड जानकारी पढ़ी जा रही है
+Kart değişmiş; yeni kartta Disk analizine tekrar basın	कार्ड बदल गया है; नए कार्ड के लिए फिर से डिस्क विश्लेषण दबाएँ
+Kart okunuyor…	कार्ड पढ़ा जा रहा है…
+Kart okuyucu bulunamadı	कोई कार्ड रीडर नहीं मिला
+Kart okuyucu bulunamadı.\n\nKartı OTG kart okuyucuya takıp 	कोई कार्ड रीडर नहीं मिला।\n\nकार्ड को OTG कार्ड रीडर में डालें और 
+Kart okuyucu çıkarıldı	कार्ड रीडर हटाया गया
+Kart okuyucu çıkarıldı.	कार्ड रीडर हटाया गया।
+Kart okuyucu: 	कार्ड रीडर: 
+Kart silindi. Kullanmak için "Biçimlendir"e basın.	कार्ड मिटा दिया गया। उपयोग के लिए "फ़ॉर्मेट" दबाएँ।
+Kart siliniyor	कार्ड मिटाया जा रहा है
+Kart yedekleniyor	कार्ड का बैकअप लिया जा रहा है
+Kart: 	कार्ड: 
+Karta kopyalanıyor	कार्ड पर कॉपी हो रहा है
+Kartta açılabilen bölüm yok	कार्ड का कोई विभाजन नहीं खुल सकता
+Karttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.\n\n	कार्ड की सभी फ़ाइलें मिट जाएँगी और वापस नहीं आएँगी।\n\n
+Kartı sil	कार्ड मिटाएँ
+Kasa dosyası ve içindeki her şey silinecek.	तिजोरी फ़ाइल और उसके अंदर सब कुछ हटा दिया जाएगा।
+Kasa oluştur	तिजोरी बनाएँ
+Kasa oluşturuluyor	तिजोरी बनाई जा रही है
+Kasa silindi	तिजोरी हटाई गई
+Kasa çöp kutusuna taşındı	तिजोरी रीसायकल बिन में भेजी गई
+Kasadan çıkar	तिजोरी से निकालें
+Kasadan çıkar (telefona taşı)	तिजोरी से निकालें (फ़ोन में ले जाएँ)
+Kasaya taşı	तिजोरी में ले जाएँ
+Kasaya taşınıyor	तिजोरी में ले जा रहे हैं
+Kasayı sil	तिजोरी हटाएँ
+Kehribar	एम्बर
+Kilitle	लॉक करें
+Kilitli • açmak için dokunun	लॉक • खोलने के लिए टैप करें
+Klasör seçme ekranı açılamadı.	फ़ोल्डर चयनकर्ता नहीं खुल सका।
+Klasör telefona kaydediliyor	फ़ोल्डर फ़ोन में सहेजा जा रहा है
+Klasör yapısı çok derin	फ़ोल्डर संरचना बहुत गहरी है
+Küme boyutu (FAT32 / exFAT / NTFS)	क्लस्टर आकार (FAT32 / exFAT / NTFS)
+Lavanta	लैवेंडर
+Listeden kaldır (dosya silinmez)	सूची से हटाएँ (फ़ाइल रहेगी)
+MBR (UEFI + eski BIOS; eski bilgisayarlar için)	MBR (UEFI + पुराना BIOS; पुराने कंप्यूटरों के लिए)
+MBR (açılmazsa bunu deneyin)	MBR (बूट न हो तो यह आज़माएँ)
+MBR (önerilen; telefonlar ve kameralar için)	MBR (अनुशंसित; फ़ोन और कैमरों के लिए)
+Mercan	कोरल
+Microsoft hesabı zorunluluğunu atla (yerel hesap)	Microsoft खाता छोड़ें (स्थानीय खाता)
+NTFS (Windows bilgisayarlar için)	NTFS (Windows कंप्यूटरों के लिए)
+Not: telefonlar ve kameralar çoğunlukla yalnızca ilk bölümü görür.	नोट: फ़ोन और कैमरे आमतौर पर केवल पहला विभाजन देखते हैं।
+OTG ile takılan kart ve USB bellek araçları. Root gerekmez.	OTG से जुड़े कार्ड और USB ड्राइव के टूल। रूट ज़रूरी नहीं।
+Okuyucudaki kart çıkarıldı	कार्ड रीडर से निकाल दिया गया
+Okuyucuyu çıkarıp kartı kullanabilirsiniz.	आप रीडर निकालकर कार्ड का उपयोग कर सकते हैं।
+Okyanus	महासागर
+Oyun inceleniyor…	गेम जाँचा जा रहा है…
+Oyun kodu: 	गेम कोड: 
+Oyun kopyalanıyor	गेम कॉपी हो रहा है
+Oyun okunamadı: 	गेम पढ़ा नहीं जा सका: 
+PS2 oyunu ekle	PS2 गेम जोड़ें
+PS2 oyunu karta eklensin mi?	PS2 गेम कार्ड में जोड़ें?
+Parola (isteğe bağlı)	पासवर्ड (वैकल्पिक)
+Parolalı ZIP dosyaları	पासवर्ड वाली ZIP फ़ाइलें
+Parolalı ZIP dosyası (AES-256)	पासवर्ड वाली ZIP फ़ाइल (AES-256)
+Reddet	अस्वीकार करें
+Renk	रंग
+Seri no: 	सीरियल नं.: 
+Sil ve biçimlendir	मिटाएँ और फ़ॉर्मेट करें
+Sil ve hazırla	मिटाएँ और तैयार करें
+Sil ve oluştur	मिटाएँ और बनाएँ
+Sil ve yaz	मिटाएँ और लिखें
+Stil	शैली
+TAR.GZ Linux ve Mac'te yaygındır; parola desteklemez.	TAR.GZ Linux और Mac पर आम है; पासवर्ड समर्थित नहीं।
+Tam sil (kartın tamamını sıfırla doldurur; uzun sürer)	पूर्ण मिटाना (पूरे कार्ड को शून्य से भरता है; समय लगता है)
+Tam silme	पूर्ण मिटाना
+Tamamlandı. Kart 	हो गया। कार्ड 
+Tara	स्कैन करें
+Tarama başlatılamadı: 	स्कैन शुरू नहीं हो सका: 
+Tarama desteklenmiyor	स्कैन समर्थित नहीं
+Taşı (diğer paneldeki klasöre)	ले जाएँ (दूसरे पैनल के फ़ोल्डर में)
+Telefon bulunamadı. Diğer telefonda sunucunun açık ve iki telefonun aynı WiFi'de olduğundan emin olun.	कोई फ़ोन नहीं मिला। देखें कि दूसरे फ़ोन में सर्वर चालू है और दोनों एक ही WiFi पर हैं।
+Telefona kaydediliyor	फ़ोन में सहेजा जा रहा है
+Telefona kaydet	फ़ोन में सहेजें
+Tema	थीम
+Turkuaz	फ़िरोज़ी
+Turuncu	नारंगी
+Tüm araçlar	सभी टूल
+USB izni bekleniyor…	USB अनुमति की प्रतीक्षा…
+USB izni verilmedi	USB अनुमति अस्वीकृत
+USB izni verilmedi. "Yenile"ye basıp izin verin.	USB अनुमति अस्वीकृत। "रीफ़्रेश" दबाएँ और अनुमति दें।
+USB kart açılıyor	USB कार्ड खुल रहा है
+USB kart – 	USB कार्ड – 
+USB kimliği: %04X:%04X\n	USB ID: %04X:%04X\n
+Windows 11 denetimlerini atla (TPM, Güvenli Önyükleme, RAM)	Windows 11 जाँच छोड़ें (TPM, Secure Boot, RAM)
+Windows kartı hazırlansın mı?	Windows कार्ड तैयार करें?
+Windows kartı hazırlanıyor	Windows कार्ड तैयार हो रहा है
+Windows kurulum kartı	Windows इंस्टॉलेशन कार्ड
+Windows kurulum kartı (ISO)	Windows इंस्टॉलेशन कार्ड (ISO)
+Yazılan veri doğrulanamadı; kart bozuk ya da sahte olabilir	लिखा गया डेटा सत्यापित नहीं हो सका; कार्ड खराब या नकली हो सकता है
+Yazılan veri doğrulanıyor… Kartı çıkarmayın.	लिखा गया डेटा सत्यापित हो रहा है… कार्ड न निकालें।
+Yazılırsa bilgisayar bu karttan açılmayabilir.	लिखने पर कंप्यूटर इस कार्ड से बूट नहीं हो सकता है।
+Yedek al	बैकअप लें
+Yedek alındı (	बैकअप पूरा (
+Yedek dosyası oluşturulamadı	बैकअप फ़ाइल नहीं बन सकी
+Yeni kart okundu	नया कार्ड मिला
+Yeniden adlandırılamadı	नाम नहीं बदला जा सका
+Yer:	स्थान:
+ZIP her yerde açılır. Parola verirseniz AES-256 ile şifrelenir.	ZIP हर जगह खुलता है। पासवर्ड से AES-256 एन्क्रिप्शन होता है।
+ZIP içine göz atılamadı (	ZIP ब्राउज़ नहीं हो सका (
+ZIP'in kaydedileceği klasörü açın	वह फ़ोल्डर खोलें जहाँ ZIP सहेजा जाएगा
+Zümrüt	पन्ना
+\n(Bu uygulama parçalı APK kullanıyor; yalnızca ana parça kaydedildi)	\n(यह ऐप विभाजित APK उपयोग करता है; केवल मूल भाग सहेजा गया)
+\nBu bölüm salt okunur açıldı.	\nयह विभाजन केवल पढ़ने के लिए खोला गया।
+\nBölüm tablosu: 	\nविभाजन तालिका: 
+\nKart: 	\nकार्ड: 
+\nKarttaki BÜTÜN dosyalar silinecek ve geri 	\nकार्ड की सभी फ़ाइलें मिट जाएँगी और 
+\nKüme: 	\nक्लस्टर: 
+\n\nDosya indirip yükleyebilirsiniz. Uygulama açıkken çalışır; işiniz 	\n\nआप फ़ाइलें डाउनलोड और अपलोड कर सकते हैं। ऐप खुला रहने पर काम करता है; बाद में बंद करें 
+\n\nGPT seçilirse kart yalnızca UEFI ile, MBR seçilirse eski BIOS'lu 	\n\nGPT से कार्ड केवल UEFI पर बूट होता है; MBR से पुराने BIOS पर भी 
+\n\nKart yalnızca UEFI ile açılır (2012 sonrası bilgisayarların çoğu).	\n\nकार्ड केवल UEFI पर बूट होता है (2012 के बाद के अधिकांश कंप्यूटर)।
+\n\nKarttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.	\n\nकार्ड की सभी फ़ाइलें मिट जाएँगी और वापस नहीं आएँगी।
+\n\nKarttaki dosyalar silinmez; oyun OPL'nin okuyacağı adla eklenir.	\n\nकार्ड की फ़ाइलें रहेंगी; गेम OPL द्वारा पढ़े जाने वाले नाम से जोड़ा जाएगा।
+\n\nSildikten sonra kartı kullanmak için 	\n\nमिटाने के बाद, कार्ड उपयोग करने के लिए 
+\n\nUyarı: bu dosya doğrudan yazılmaya uygun bir disk imajına 	\n\nचेतावनी: यह फ़ाइल डिस्क इमेज जैसी नहीं लगती 
+\n\ninstall.wim 4 GB'tan büyük; 	\n\ninstall.wim 4 GB से बड़ा है; 
+\n\nİşlem kartın hızına göre 10-40 dakika 	\n\nकार्ड की गति के अनुसार 10-40 मिनट लग सकते हैं 
+bağlandı	जुड़ा हुआ
+benzemiyor (örneğin Windows kurulum ISO'ları bu yöntemle çalışmaz). 	जिसे सीधे लिखा जा सके (जैसे Windows इंस्टॉल ISO ऐसे काम नहीं करते)। 
+bilgisayarlarda da açılır.	कंप्यूटर पर भी।
+bitince kapatın.	पूरा होने पर।
+biçimlendirin.	इसे फ़ॉर्मेट करें।
+biçimlendirmeniz gerekir.	आपको इसे फ़ॉर्मेट करना होगा।
+bu telefonun dosyalarına erişmek istiyor. İzin verilsin mi?	इस फ़ोन की फ़ाइलें देखना चाहता है। अनुमति दें?
+dosya	फ़ाइलें
+exFAT (4 GB'tan büyük dosyalar, 64 GB+ kartlar)	exFAT (4 GB से बड़ी फ़ाइलें, 64 GB+ कार्ड)
+ext4 (Linux, Raspberry Pi, bazı Android cihazlar)	ext4 (Linux, Raspberry Pi, कुछ Android डिवाइस)
+içi • uzun bas: kapat	सामग्री • लंबा दबाएँ: बंद करें
+klasörüne açıldı	फ़ोल्डर में निकाला गया
+okunur 	पढ़ने योग्य 
+okuyucuyu telefona bağlayın.	रीडर को फ़ोन से जोड़ें।
+oluşturuldu	बनाया गया
+seçin.	चुनें।
+sürebilir. Telefonu şarja takmanız önerilir.	। फ़ोन चार्ज करना अनुशंसित है।
+tar.gz, tar.xz, tar.bz2 ya da ISO olmalı)	tar.gz, tar.xz, tar.bz2 या ISO)
+tema:Açık	हल्का
+tema:Koyu	गहरा
+tema:Sistem	सिस्टम
+yazılır 	लिखने योग्य 
+Çok büyük	बहुत बड़ा
+Ön izleme	पूर्वावलोकन
+Önbellek oluşturulamadı	कैश नहीं बन सका
+Önce diğer panelde telefondaki bir klasöre dokunun	पहले दूसरे पैनल में फ़ोन का कोई फ़ोल्डर टैप करें
+Üretici: 	निर्माता: 
+Ürün: 	उत्पाद: 
+İmaj karta yazılsın mı?	इमेज कार्ड पर लिखें?
+İmaj yaz	इमेज लिखें
+İmaj yazılıyor	इमेज लिखी जा रही है
+İnceleniyor: 	स्कैन हो रहा है: 
+İptal edildi. Yazma işlemi yarıda kaldıysa kartı kullanmadan önce 	रद्द किया गया। अगर लिखना बीच में रुका, तो कार्ड उपयोग से पहले 
+İçindekileri birleştir (defrag)	सामग्री डीफ़्रैग करें
+Şuraya taşınacak:	यहाँ ले जाया जाएगा:
+… Kartı çıkarmayın, uygulamayı kapatmayın.	… कार्ड न निकालें और ऐप बंद न करें।
+… ve 	… और 
+⬆ Yukarı	⬆ ऊपर
+💾 Kaydet	💾 सहेजें
+📁  Dosyalar	📁  फ़ाइलें
+Uygulama son kez hatayla kapandı. Kayıt: 	ऐप पिछली बार त्रुटि से बंद हुआ। लॉग: 
