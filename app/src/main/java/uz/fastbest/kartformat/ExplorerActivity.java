@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -529,6 +530,12 @@ public class ExplorerActivity extends Activity {
     @Override
     protected void onDestroy() {
         cancelled.set(true);
+        if (installReceiver != null) {
+            try {
+                unregisterReceiver(installReceiver);
+            } catch (RuntimeException ignored) {
+            }
+        }
         try {
             unregisterReceiver(usbReceiver);
         } catch (RuntimeException ignored) {
@@ -3102,6 +3109,10 @@ public class ExplorerActivity extends Activity {
             withLocal(f, this::showApkInfo);
             return;
         }
+        if (e.equals("apks") || e.equals("xapk") || e.equals("apkm")) {
+            withLocal(f, this::askInstallSplit);
+            return;
+        }
         if ((AUDIO.contains(e) || VIDEO.contains(e)) && local != null) {
             boolean audio = AUDIO.contains(e);
             Set<String> kind = audio ? AUDIO : VIDEO;
@@ -3275,6 +3286,105 @@ public class ExplorerActivity extends Activity {
             if (m != null) return m;
         }
         return "*/*";
+    }
+
+    private static final String ACTION_INSTALL_STATUS = "uz.fastbest.kartformat.INSTALL_STATUS";
+    private android.content.BroadcastReceiver installReceiver;
+
+    /** Bölünmüş APK paketi (.apks / .xapk / .apkm) kurulumu. */
+    private void askInstallSplit(final File pkg) {
+        final List<String> names = new ArrayList<>();
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(pkg)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry ze = en.nextElement();
+                if (!ze.isDirectory() && ze.getName().toLowerCase(Locale.ROOT).endsWith(".apk")) names.add(ze.getName());
+            }
+        } catch (IOException ex) {
+            toast("Paket okunamadı: " + ex.getMessage());
+            return;
+        }
+        if (names.isEmpty()) {
+            toast("Pakette APK bulunamadı");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String n : names) sb.append("• ").append(n).append('\n');
+        new L.Builder(this).setTitle(pkg.getName())
+                .setMessage(names.size() + " " + L.t("parça birlikte kurulacak:") + "\n\n" + sb)
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Kur", (d, w) -> installSplit(pkg, names)).show();
+    }
+
+    private void installSplit(final File pkg, final List<String> names) {
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            toast("Önce bu uygulamaya 'bilinmeyen uygulamaları yükleme' izni verin");
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (RuntimeException ignored) {
+            }
+            return;
+        }
+        if (installReceiver == null) {
+            installReceiver = new android.content.BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent i) {
+                    int st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+                    if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                        Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                        if (confirm != null) {
+                            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            try {
+                                startActivity(confirm);
+                            } catch (RuntimeException ignored) {
+                            }
+                        }
+                    } else if (st == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+                        snack(L.t("Uygulama kuruldu"), null, null);
+                    } else {
+                        String m = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+                        snack(L.t("Kurulamadı") + (m != null ? ": " + m : ""), null, null);
+                    }
+                }
+            };
+            IntentFilter flt = new IntentFilter(ACTION_INSTALL_STATUS);
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, flt, Context.RECEIVER_EXPORTED);
+            else registerReceiver(installReceiver, flt);
+        }
+        runOp("Kuruluma hazırlanıyor", (pr, c) -> {
+            android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+            android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(
+                    android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            int id = pi.createSession(sp);
+            try (android.content.pm.PackageInstaller.Session session = pi.openSession(id);
+                 java.util.zip.ZipFile z = new java.util.zip.ZipFile(pkg)) {
+                long total = 0, done = 0;
+                for (String n : names) total += Math.max(0, z.getEntry(n).getSize());
+                byte[] buf = new byte[1 << 16];
+                for (String n : names) {
+                    java.util.zip.ZipEntry ze = z.getEntry(n);
+                    try (InputStream in = z.getInputStream(ze);
+                         java.io.OutputStream os = session.openWrite(new File(n).getName(), 0, ze.getSize())) {
+                        int r;
+                        while ((r = in.read(buf)) > 0) {
+                            if (c.isCancelled()) {
+                                session.abandon();
+                                throw new DiskOps.CancelledException();
+                            }
+                            os.write(buf, 0, r);
+                            done += r;
+                            pr.onProgress(done, total);
+                        }
+                        session.fsync(os);
+                    }
+                }
+                int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                Intent cb = new Intent(ACTION_INSTALL_STATUS).setPackage(getPackageName());
+                session.commit(PendingIntent.getBroadcast(this, id, cb, fl).getIntentSender());
+            }
+            return null;
+        }, null);
     }
 
     /** APK ayrıntıları: ad, sürüm, paket, izinler, imza; Kur / İçine bak / Paylaş. */
