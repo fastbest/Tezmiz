@@ -3057,6 +3057,16 @@ public class ExplorerActivity extends Activity {
         if (deliverPick(f)) return;
         String e = f.ext();
         File local = f.fs.localFile(f);
+        if (e.equals("epub") || e.equals("html") || e.equals("htm") || e.equals("xhtml")
+                || e.equals("md") || e.equals("markdown")) {
+            withLocal(f, file -> startActivity(new Intent(this, WebViewerActivity.class)
+                    .putExtra("path", file.getAbsolutePath())));
+            return;
+        }
+        if (e.equals("cbz") && local != null) {
+            openComic(local);
+            return;
+        }
         if (e.equals("zip") && local != null && Zip4jFs.isEncrypted(local)) {
             // Parolalı ZIP: kasa olarak açılır
             unlockVault(local, null);
@@ -3162,6 +3172,68 @@ public class ExplorerActivity extends Activity {
             return;
         }
         withLocal(f, file -> openExternal(file, null));
+    }
+
+    /** Çizgi roman (CBZ): resimleri önbelleğe çıkarıp resim görüntüleyicide sayfa sayfa açar. */
+    private void openComic(final File cbz) {
+        final ArrayList<String> pages = new ArrayList<>();
+        runOp("Çizgi roman açılıyor", (pr, c) -> {
+            File dir = new File(getCacheDir(), "comic");
+            File[] old = dir.listFiles();
+            if (old != null) for (File o : old) o.delete();
+            dir.mkdirs();
+            try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(cbz)) {
+                List<java.util.zip.ZipEntry> es = new ArrayList<>();
+                java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+                while (en.hasMoreElements()) {
+                    java.util.zip.ZipEntry ze = en.nextElement();
+                    String n = ze.getName().toLowerCase(Locale.ROOT);
+                    int dot = n.lastIndexOf('.');
+                    if (!ze.isDirectory() && dot > 0 && IMAGES.contains(n.substring(dot + 1))) es.add(ze);
+                }
+                es.sort((x, y) -> natural(x.getName(), y.getName()));
+                int i = 0;
+                for (java.util.zip.ZipEntry ze : es) {
+                    if (c.isCancelled()) throw new DiskOps.CancelledException();
+                    String n = ze.getName();
+                    File out = new File(dir, String.format(Locale.ROOT, "%05d", i++) + n.substring(n.lastIndexOf('.')));
+                    try (InputStream in = z.getInputStream(ze); java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+                        byte[] b = new byte[65536];
+                        int r;
+                        while ((r = in.read(b)) > 0) os.write(b, 0, r);
+                    }
+                    pages.add(out.getAbsolutePath());
+                    pr.onProgress(i, es.size());
+                }
+            }
+            return pages.isEmpty() ? "Resim bulunamadı" : null;
+        }, () -> {
+            if (pages.isEmpty()) return;
+            startActivity(new Intent(this, ImageViewerActivity.class).putStringArrayListExtra("paths", pages));
+        });
+    }
+
+    /** Sayılara duyarlı sıralama (sayfa2 < sayfa10). */
+    private static int natural(String a, String b) {
+        int i = 0, j = 0;
+        while (i < a.length() && j < b.length()) {
+            char x = a.charAt(i), y = b.charAt(j);
+            if (Character.isDigit(x) && Character.isDigit(y)) {
+                int si = i, sj = j;
+                while (i < a.length() && Character.isDigit(a.charAt(i))) i++;
+                while (j < b.length() && Character.isDigit(b.charAt(j))) j++;
+                String na = a.substring(si, i).replaceFirst("^0+(?=.)", ""), nb = b.substring(sj, j).replaceFirst("^0+(?=.)", "");
+                if (na.length() != nb.length()) return na.length() - nb.length();
+                int c = na.compareTo(nb);
+                if (c != 0) return c;
+            } else {
+                int c = Character.compare(Character.toLowerCase(x), Character.toLowerCase(y));
+                if (c != 0) return c;
+                i++;
+                j++;
+            }
+        }
+        return (a.length() - i) - (b.length() - j);
     }
 
     private void openText(VNode f) {

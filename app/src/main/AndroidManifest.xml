@@ -169,6 +169,12 @@
             android:name=".FilesActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".WebViewerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/ExplorerTheme" />
+
         <service
             android:name=".MusicService"
             android:exported="false"
