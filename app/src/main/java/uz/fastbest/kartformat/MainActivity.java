@@ -261,6 +261,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(Theme.widgetTheme(this));
         super.onCreate(savedInstanceState);
+        Motion.init(this);
         L.init(this);
         Theme.apply(this);
         buildUi();
@@ -1261,5 +1262,11 @@ public class MainActivity extends Activity {
         } catch (RuntimeException ignored) {
         }
         return sb.toString();
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.gm_back_in, R.anim.gm_back_out);
     }
 }

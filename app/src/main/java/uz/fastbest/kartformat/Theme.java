@@ -166,7 +166,6 @@ public final class Theme {
     }
 
     public static int dialogTheme() {
-        return LIGHT ? android.R.style.Theme_Material_Light_Dialog_Alert
-                : android.R.style.Theme_Material_Dialog_Alert;
+        return LIGHT ? R.style.GmDialogLight : R.style.GmDialogDark;
     }
 }

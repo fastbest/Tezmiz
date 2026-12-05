@@ -137,4 +137,10 @@ public class SqliteActivity extends Activity {
         if (db != null) db.close();
         super.onDestroy();
     }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.gm_back_in, R.anim.gm_back_out);
+    }
 }

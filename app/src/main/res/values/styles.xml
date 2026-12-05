@@ -21,4 +21,19 @@
         <item name="android:statusBarColor">#111214</item>
         <item name="android:navigationBarColor">#111214</item>
     </style>
+
+    <style name="GmDialogAnim">
+        <item name="android:windowEnterAnimation">@anim/gm_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/gm_dialog_out</item>
+    </style>
+    <style name="GmSheetAnim">
+        <item name="android:windowEnterAnimation">@anim/gm_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/gm_sheet_out</item>
+    </style>
+    <style name="GmDialogLight" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/GmDialogAnim</item>
+    </style>
+    <style name="GmDialogDark" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/GmDialogAnim</item>
+    </style>
 </resources>

@@ -248,6 +248,7 @@ public class ExplorerActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(Theme.widgetTheme(this));
         super.onCreate(savedInstanceState);
+        Motion.init(this);
         L.init(this);
         Theme.apply(this);
         applyTheme();
@@ -1019,8 +1020,8 @@ public class ExplorerActivity extends Activity {
         if (paneAnim != null) paneAnim.cancel();
         float dist = Math.abs(panePos - target);
         paneAnim = ValueAnimator.ofFloat(panePos, target);
-        paneAnim.setDuration((long) Math.max(90, 260 * dist));
-        paneAnim.setInterpolator(new DecelerateInterpolator(1.6f));
+        paneAnim.setDuration(Motion.d((long) Math.max(110, 300 * dist)));
+        paneAnim.setInterpolator(Motion.EMPH_DECEL);
         paneAnim.addUpdateListener(a -> {
             panePos = (Float) a.getAnimatedValue();
             applyPanePos(panePos);
@@ -1037,7 +1038,7 @@ public class ExplorerActivity extends Activity {
     @Override
     public void startActivity(Intent intent) {
         super.startActivity(intent);
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        overridePendingTransition(R.anim.gm_screen_in, R.anim.gm_screen_out);
     }
 
     private void toast(String s) {
@@ -1088,10 +1089,10 @@ public class ExplorerActivity extends Activity {
             list.setLayoutManager(lm);
             list.setVerticalScrollBarEnabled(true);
             list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-            DefaultItemAnimator anim = new DefaultItemAnimator();
-            anim.setAddDuration(120);
-            anim.setRemoveDuration(100);
-            anim.setMoveDuration(140);
+            DefaultItemAnimator anim = new TreeAnimator();
+            anim.setAddDuration(Motion.d(180));
+            anim.setRemoveDuration(Motion.d(110));
+            anim.setMoveDuration(Motion.d(200));
             anim.setChangeDuration(0);
             anim.setSupportsChangeAnimations(false);
             list.setItemAnimator(anim);
@@ -1425,6 +1426,41 @@ public class ExplorerActivity extends Activity {
         }
     }
 
+    /** Klasör açılınca çocuk satırlar yukarıdan kayıp solarak, sırayla gelir. */
+    final class TreeAnimator extends DefaultItemAnimator {
+        private long lastAdd;
+        private int addIdx;
+
+        @Override
+        public boolean animateAdd(RecyclerView.ViewHolder h) {
+            if (Motion.off()) {
+                dispatchAddFinished(h);
+                return false;
+            }
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastAdd > 60) addIdx = 0;
+            lastAdd = now;
+            final View v = h.itemView;
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.setTranslationY(-dp(8));
+            dispatchAddStarting(h);
+            v.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(Math.min(addIdx++, 8) * 16L)
+                    .setDuration(180).setInterpolator(Motion.EMPH_DECEL)
+                    .withEndAction(() -> dispatchAddFinished(h)).start();
+            return false;
+        }
+
+        @Override
+        public void endAnimation(RecyclerView.ViewHolder h) {
+            h.itemView.animate().cancel();
+            h.itemView.setAlpha(1f);
+            h.itemView.setTranslationY(0f);
+            super.endAnimation(h);
+        }
+    }
+
     final class Row {
         final Pane pane;
         final LinearLayout root;
@@ -1447,6 +1483,8 @@ public class ExplorerActivity extends Activity {
         final ImageView badge;
         TNode node;
         int rowBgColor;
+        private TNode arrowNode;
+        private boolean arrowOpen;
 
         Row(Pane pane) {
             this.pane = pane;
@@ -1470,7 +1508,11 @@ public class ExplorerActivity extends Activity {
             indent = new View(ExplorerActivity.this);
             card.addView(indent, new LinearLayout.LayoutParams(0, 1));
             arrow = new ImageView(ExplorerActivity.this);
-            card.addView(arrow, new LinearLayout.LayoutParams(dp(16), dp(16)));
+            arrow.setPadding(dp(4), dp(4), dp(4), dp(4));
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(24), dp(24));
+            ap.leftMargin = -dp(4);
+            ap.rightMargin = -dp(4);
+            card.addView(arrow, ap);
             arrow.setOnClickListener(v -> {
                 if (node != null && node.expandable() && !busy) {
                     setActive(pane.index);
@@ -1538,9 +1580,10 @@ public class ExplorerActivity extends Activity {
             card.addView(right);
 
             check = new ImageView(ExplorerActivity.this);
-            check.setPadding(dp(2), dp(2), dp(2), dp(2));
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(26), dp(26));
-            cp.leftMargin = dp(6);
+            check.setPadding(dp(9), dp(9), dp(9), dp(9));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(40), dp(40));
+            cp.leftMargin = dp(0);
+            cp.rightMargin = -dp(6);
             card.addView(check, cp);
             check.setOnClickListener(v -> {
                 if (node != null && node.fileish() && !busy) {
@@ -1594,7 +1637,17 @@ public class ExplorerActivity extends Activity {
             }
             if (n.expandable()) {
                 arrow.setVisibility(View.VISIBLE);
-                arrow.setImageResource(n.expanded ? R.drawable.ic_tree_open : R.drawable.ic_tree_closed);
+                arrow.setImageResource(R.drawable.ic_tree_closed);
+                float to = n.expanded ? 90f : 0f;
+                arrow.animate().cancel();
+                if (arrowNode == n && arrowOpen != n.expanded && !Motion.off()) {
+                    arrow.animate().rotation(to).setDuration(Motion.SHORT)
+                            .setInterpolator(Motion.STANDARD).start();
+                } else {
+                    arrow.setRotation(to);
+                }
+                arrowNode = n;
+                arrowOpen = n.expanded;
             } else {
                 arrow.setVisibility(View.INVISIBLE);
             }
@@ -2577,7 +2630,7 @@ public class ExplorerActivity extends Activity {
             if (paths.isEmpty()) paths.add(local.getAbsolutePath());
             startActivity(new Intent(this, audio ? MusicActivity.class : VideoActivity.class)
                     .putStringArrayListExtra("paths", paths).putExtra("index", index));
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            overridePendingTransition(R.anim.gm_screen_in, R.anim.gm_screen_out);
             return;
         }
         if (ARCHIVES.contains(e) && !e.equals("zip") && !e.equals("jar")) {

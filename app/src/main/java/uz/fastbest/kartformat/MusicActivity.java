@@ -263,6 +263,6 @@ public class MusicActivity extends Activity {
     @Override
     public void finish() {
         super.finish();
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        overridePendingTransition(R.anim.gm_back_in, R.anim.gm_back_out);
     }
 }

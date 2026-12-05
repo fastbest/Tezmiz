@@ -183,4 +183,10 @@ public class TextEditorActivity extends Activity {
         }
         super.onBackPressed();
     }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.gm_back_in, R.anim.gm_back_out);
+    }
 }

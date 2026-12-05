@@ -241,4 +241,10 @@ public class ImageViewerActivity extends Activity {
         } catch (RuntimeException ignored) {
         }
     }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(R.anim.gm_back_in, R.anim.gm_back_out);
+    }
 }
