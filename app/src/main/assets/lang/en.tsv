@@ -668,3 +668,17 @@ Arşiv	Archive
 APK	APK
 Yalnız 10 MB'tan büyük	Only larger than 10 MB
 Hızlı arama (dizinden; gizli/yeni dosyalar çıkmayabilir)	Fast search (from index; hidden/new files may be missing)
+Ana ekrana ekle	Add to home screen
+Ana ekran kısayolu desteklenmiyor	Home screen shortcuts are not supported
+Kasa otomatik kilit (uygulamadan çıkınca)	Vault auto-lock (after leaving the app)
+1 dk	1 min
+5 dk	5 min
+Parmak iziyle açılsın mı?	Unlock with fingerprint?
+Bu kasa bir dahaki sefere parmak izi (ya da yüz) ile açılır. Parola, telefonun güvenli bölgesinde şifreli saklanır.	Next time this vault opens with your fingerprint (or face). The password is stored encrypted in the phone's secure hardware.
+Hayır	No
+Evet	Yes
+Parmak izi kaydedildi	Fingerprint saved
+Parola ile	Use password
+Parmak izini kaydet	Save fingerprint
+Parmak izi kullanılamıyor: 	Fingerprint unavailable: 
+Parmak izi kaydı geçersiz; parolayla açın	Fingerprint record invalid; open with password

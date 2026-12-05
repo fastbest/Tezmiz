@@ -2384,8 +2384,36 @@ public class ExplorerActivity extends Activity {
         if (v != null && v.dir) {
             items.add(new Object[]{R.drawable.ic_t_star, "Sık kullanılanlara ekle", (Runnable) this::addFavorite});
         }
+        if (v != null && !multi && Build.VERSION.SDK_INT >= 26 && v.fs.localFile(v) != null) {
+            final File lf = v.fs.localFile(v);
+            items.add(new Object[]{R.drawable.ic_phone, "Ana ekrana ekle", (Runnable) () -> pinShortcut(lf, v.name, iconFor(v))});
+        }
 
         showIconMenu(multi ? p.selected.size() + " öğe" : n.title, items);
+    }
+
+    /** Klasör ya da dosya için ana ekran kısayolu. */
+    private void pinShortcut(File f, String name, int icon) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
+            if (sm == null || !sm.isRequestPinShortcutSupported()) {
+                toast("Ana ekran kısayolu desteklenmiyor");
+                return;
+            }
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.fromFile(f), this, ExplorerActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            android.content.pm.ShortcutInfo si = new android.content.pm.ShortcutInfo.Builder(this,
+                    "p:" + f.getAbsolutePath().hashCode())
+                    .setShortLabel(name.length() > 20 ? name.substring(0, 20) : name)
+                    .setLongLabel(name)
+                    .setIcon(android.graphics.drawable.Icon.createWithResource(this, icon))
+                    .setIntent(i)
+                    .build();
+            sm.requestPinShortcut(si, null);
+        } catch (RuntimeException e) {
+            toast("Kısayol eklenemedi: " + e.getMessage());
+        }
     }
 
     /** Simgeli işlem penceresi (basılı tutma menüsü ve USB araçları). */
@@ -4328,6 +4356,7 @@ public class ExplorerActivity extends Activity {
         };
         final String[][] choices = {
                 {"rowHeight", "Satır yüksekliği", "Sıkı", "Normal", "Geniş"},
+                {"vaultLock", "Kasa otomatik kilit (uygulamadan çıkınca)", "1 dk", "5 dk", "Kapalı"},
         };
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
@@ -5626,22 +5655,43 @@ public class ExplorerActivity extends Activity {
             toast("Dosya bulunamadı");
             return;
         }
+        if (VaultKey.has(this, f.getAbsolutePath()) && VaultKey.available(this)
+                && VaultKey.unlock(this, f.getAbsolutePath(), pw -> openVaultWith(f, pw, afterOpen, false))) {
+            return;
+        }
+        unlockVaultWithPassword(f, afterOpen);
+    }
+
+    private void openVaultWith(final File f, final String pw, final Runnable afterOpen, final boolean offerBio) {
+        final Zip4jFs[] got = new Zip4jFs[1];
+        runOp("Kasa açılıyor", (pr, c) -> {
+            got[0] = Zip4jFs.open(f, pw, f.getName().replaceFirst("(?i)\\.zip$", ""));
+            return null;
+        }, () -> {
+            if (got[0] == null) {
+                VaultKey.forget(this, f.getAbsolutePath());
+                return;
+            }
+            mountVault(f, got[0]);
+            if (afterOpen != null) afterOpen.run();
+            if (offerBio && VaultKey.available(this) && !VaultKey.has(this, f.getAbsolutePath())
+                    && !prefs.getBoolean("bioAsked:" + f.getAbsolutePath(), false)) {
+                prefs.edit().putBoolean("bioAsked:" + f.getAbsolutePath(), true).apply();
+                new L.Builder(this).setTitle("Parmak iziyle açılsın mı?")
+                        .setMessage("Bu kasa bir dahaki sefere parmak izi (ya da yüz) ile açılır. Parola, telefonun güvenli bölgesinde şifreli saklanır.")
+                        .setNegativeButton("Hayır", null)
+                        .setPositiveButton("Evet", (d, w) -> VaultKey.enroll(this, f.getAbsolutePath(), pw,
+                                () -> snack(L.t("Parmak izi kaydedildi"), null, null))).show();
+            }
+        });
+    }
+
+    private void unlockVaultWithPassword(final File f, final Runnable afterOpen) {
         final EditText pass = input("", "Parola");
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         new L.Builder(this).setTitle(f.getName()).setView(padded(pass))
                 .setNegativeButton("Vazgeç", null)
-                .setPositiveButton("Aç", (d, w) -> {
-                    final String pw = pass.getText().toString();
-                    final Zip4jFs[] got = new Zip4jFs[1];
-                    runOp("Kasa açılıyor", (pr, c) -> {
-                        got[0] = Zip4jFs.open(f, pw, f.getName().replaceFirst("(?i)\\.zip$", ""));
-                        return null;
-                    }, () -> {
-                        if (got[0] == null) return;
-                        mountVault(f, got[0]);
-                        if (afterOpen != null) afterOpen.run();
-                    });
-                }).show();
+                .setPositiveButton("Aç", (d, w) -> openVaultWith(f, pass.getText().toString(), afterOpen, true)).show();
     }
 
     private void mountVault(File f, Zip4jFs fs) {
@@ -5821,6 +5871,30 @@ public class ExplorerActivity extends Activity {
                     toast(prefs.getBoolean("trash", true) ? "Kasa çöp kutusuna taşındı" : "Kasa silindi");
                     reloadAll();
                 }).show();
+    }
+
+    private final Runnable autoLock = () -> {
+        if (openVaults.isEmpty()) return;
+        for (Zip4jFs z : openVaults.values()) z.close();
+        openVaults.clear();
+        clearOpenCache();
+        reloadVaults();
+    };
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        int min = new int[]{1, 5, -1}[Math.max(0, Math.min(2, prefs.getInt("vaultLock", 1)))];
+        if (!openVaults.isEmpty() && min >= 0 && !isChangingConfigurations()) {
+            main.removeCallbacks(autoLock);
+            main.postDelayed(autoLock, min * 60_000L);
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        main.removeCallbacks(autoLock);
     }
 
     private void lockVaultQuiet(String path) {
