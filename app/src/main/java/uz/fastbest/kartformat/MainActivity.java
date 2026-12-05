@@ -439,7 +439,8 @@ public class MainActivity extends Activity {
         progressBar.setIndeterminate(false);
         progressBar.setProgress(0);
         progressText.setText(L.t(""));
-        result.setText(L.t(title + "… Kartı çıkarmayın, uygulamayı kapatmayın."));
+        result.setText(L.t(title + "… Kartı çıkarmayın."));
+        OpService.begin(this, title);
 
         final Fat32Formatter.Progress progress = new Fat32Formatter.Progress() {
             private long last;
@@ -450,6 +451,7 @@ public class MainActivity extends Activity {
                 if (now - last < 150 && done != total) return;
                 last = now;
                 main.post(() -> showProgress(done, total));
+                if (total > 0) OpService.progress((int) Math.min(100, done * 100 / total));
             }
         };
 
@@ -466,6 +468,7 @@ public class MainActivity extends Activity {
                 message = "Beklenmeyen hata: " + e;
             }
             final String text = message;
+            OpService.end();
             main.post(() -> finishOp(text));
         });
     }

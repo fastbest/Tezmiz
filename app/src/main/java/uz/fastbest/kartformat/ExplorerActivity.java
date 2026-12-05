@@ -3055,6 +3055,7 @@ public class ExplorerActivity extends Activity {
         statusCancel.setEnabled(true);
         statusCancel.setText(L.t("İptal"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        OpService.begin(this, title);
         final Fat32Formatter.Progress progress = new Fat32Formatter.Progress() {
             private long last;
 
@@ -3068,6 +3069,7 @@ public class ExplorerActivity extends Activity {
                     statusProgress.setIndeterminate(false);
                     statusProgress.setProgress((int) Math.min(1000, done * 1000 / total));
                 });
+                if (total > 0) OpService.progress((int) Math.min(100, done * 100 / total));
             }
         };
         io.execute(() -> {
@@ -3082,6 +3084,7 @@ public class ExplorerActivity extends Activity {
                 msg = "Beklenmeyen hata: " + e;
             }
             final String m = msg;
+            OpService.end();
             main.post(() -> {
                 busy = false;
                 statusBar.setVisibility(View.GONE);
