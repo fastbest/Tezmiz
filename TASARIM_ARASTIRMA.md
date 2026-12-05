@@ -235,29 +235,29 @@ olanlar: en üstte "Üst klasör", en altta "Diğer…" (kalanların listesi).
 Her madde ayrı sürüm; her sürümden sonra kullanıcıdan ekran görüntüsü istenir.
 
 **Ö1 — görünür fark, az risk**
-1. [ ] `Motion.java` + sistem animasyon ölçeği; tüm mevcut animasyonlar buna geçer.
-2. [ ] Ölçü sabitleri (4 dp ızgara, köşeler, 48 dp dokunma alanları); ✓ ve ok dokunma alanı.
-3. [ ] Bağlama göre araç çubuğu (en çok 8 düğme, gizle/göster, geçiş animasyonu).
-4. [ ] Basılı tutma menüsünü alt sayfaya çevir.
-5. [ ] Klasör açmada ok dönmesi + sıralı satır girişi; seçim çerçevesinin kayması.
-6. [ ] Boş klasör / iskelet yükleme / hata durumları.
-7. [ ] Snackbar + "Geri al" (sil, taşı, ad değiştir).
+1. [x] `Motion.java` + sistem animasyon ölçeği; tüm mevcut animasyonlar buna geçer. ✅ 8.2
+2. [x] Ölçü sabitleri (4 dp ızgara, köşeler, 48 dp dokunma alanları); ✓ ve ok dokunma alanı. ✅ 8.2 (dokunma alanları)
+3. [x] Bağlama göre araç çubuğu (en çok 8 düğme, gizle/göster, geçiş animasyonu). ✅ 8.3
+4. [x] Basılı tutma menüsünü alt sayfaya çevir. ✅ 8.4
+5. [x] Klasör açmada ok dönmesi + sıralı satır girişi; seçim çerçevesinin kayması. ✅ 8.2 (çerçeve kayması yok)
+6. [x] Boş klasör / iskelet yükleme / hata durumları. ✅ 8.4 (iskelet yok)
+7. [x] Snackbar + "Geri al" (sil, taşı, ad değiştir). ✅ 8.4
 
 **Ö2 — görüntüleyiciler**
-8. [ ] Resim görüntüleyici (yakınlaştırma, aşağı çekip kapatma, EXIF, GIF, HEIC).
-9. [ ] Müzik arka planda + bildirim (Myplayer kodu örnek).
-10. [ ] Video: ExoPlayer, hareketler, altyazı, kaldığı yerden devam.
-11. [ ] Metin: bul/değiştir, satır no, kodlama, sözdizimi rengi.
-12. [ ] APK ayrıntı sayfası.
-13. [ ] PDF: yakınlaştırma, gece kipi, sayfaya git.
+8. [x] Resim görüntüleyici (yakınlaştırma, aşağı çekip kapatma, EXIF, GIF, HEIC). ✅ 8.7
+9. [x] Müzik arka planda + bildirim (Myplayer kodu örnek). ✅ 8.5
+10. [x] Video: ExoPlayer, hareketler, altyazı, kaldığı yerden devam. ✅ 8.10 (yerleşik oynatıcıyla)
+11. [x] Metin: bul/değiştir, satır no, kodlama, sözdizimi rengi. ✅ 8.8
+12. [x] APK ayrıntı sayfası. ✅ 8.9
+13. [x] PDF: yakınlaştırma, gece kipi, sayfaya git. ✅ 8.11
 
 **Ö3 — cilalama**
 14. [ ] Ayarlar tam ekran ve gruplu; araç çubuğu düzenleyici.
-15. [ ] Ekran açılışlarında satırdan büyüme (container transform).
+15. [x] Ekran açılışlarında satırdan büyüme (container transform). ✅ 8.2 (ekranlar büyüyerek açılıyor; satırdan değil)
 16. [ ] Arama üst çubukta yerinde açılsın; liste/ızgara düğmesi.
-17. [ ] Cam stilde bulanıklık (Android 12+), dinamik renk, AMOLED siyah.
+17. [x] Cam stilde bulanıklık (Android 12+), dinamik renk, AMOLED siyah. ✅ 8.18 (bulanıklık yok)
 18. [ ] Tek renkli araç simgesi seti; klasörler tema renginde seçeneği.
-19. [ ] EPUB, CBZ, HTML/Markdown, yazı tipi görüntüleyicileri; SQLite sorgu; hex adrese git.
+19. [x] EPUB, CBZ, HTML/Markdown, yazı tipi görüntüleyicileri; SQLite sorgu; hex adrese git. ✅ 8.19 (yazı tipi, SQLite sorgu, hex yok)
 
 ## 7. Kontrol listesi (her sürümde)
 

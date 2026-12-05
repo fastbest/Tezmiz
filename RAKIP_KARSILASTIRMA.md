@@ -160,37 +160,37 @@ Karşılaştırılan uygulamalar:
 
 ### Ö0 — Önce sağlamlık (yeni özellikten önce)
 
-- [ ] **Gerçek telefon testi listesi:** her bölüm için 5-10 adımlık deneme listesi
+- [x] **Gerçek telefon testi listesi:** her bölüm için 5-10 adımlık deneme listesi ✅ 8.12 — TEST.md
   (`TEST.md`); kullanıcı ekran görüntüsüyle sonucu bildirir. Özellikle: 7-Zip motoru, kasa,
   SMB/SFTP/WebDAV, telefonlar arası Tara, FTP sunucusu, biçimlendirme.
-- [ ] **Çökme kaydı:** yakalanmayan hataları `Download/GravityManager/hata.txt` dosyasına yaz,
+- [x] **Çökme kaydı:** yakalanmayan hataları `Download/GravityManager/hata.txt` dosyasına yaz, ✅ 8.12
   bir sonraki açılışta "Hata raporunu paylaş" öner (internet gerekmez, gizlilik korunur).
 - [ ] **İmza anahtarı:** `app/kartformat.jks` açık depoda. Play Store'a çıkılacaksa yeni bir
   anahtar üretip GitHub Secrets'ta saklamak gerekir (mevcut kullanıcılar bir kez yeniden kurar).
-- [ ] **Çeviriler:** 7 dilde (ar, es, pt, fr, de, zh, hi) son eklenen metinler eksik; İngilizceye düşüyor.
+- [x] **Çeviriler:** 7 dilde (ar, es, pt, fr, de, zh, hi) son eklenen metinler eksik; İngilizceye düşüyor. ✅ 8.12
 
 ### Ö1
 
-1. [ ] **Arka plan işlemleri + bildirim** (SE, XP, MX, TC, CX, FG'de var)
+1. [x] **Arka plan işlemleri + bildirim** (SE, XP, MX, TC, CX, FG'de var) ✅ 8.6
    - `ForegroundService` (`OpService`): kopyalama, taşıma, arşiv, imaj yazma, biçimlendirme
      uygulama kapansa da sürer; bildirimde ilerleme çubuğu ve "İptal".
    - `runOp` işi servise devreder; ekran açıkken mevcut durum çubuğu servisi dinler.
    - İzinler: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS`.
-2. [ ] **Müzik arka planda çalsın** (rakiplerin hepsinde)
+2. [x] **Müzik arka planda çalsın** (rakiplerin hepsinde) ✅ 8.5
    - `MediaSessionService` + bildirim denetimleri (önceki/oynat/sonraki), kulaklık tuşları,
      ekran kilitliyken çalma. Myplayer'daki kod örnek alınabilir.
-3. [ ] **Kategoriler** (SE, MX, CX, FG)
+3. [x] **Kategoriler** (SE, MX, CX, FG) ✅ 8.13
    - Kök listeye "Resimler, Videolar, Müzik, Belgeler, APK'lar, İndirilenler".
    - `MediaStore` sorgusu ile hızlı listeleme (tüm diski taramadan), tarihe göre gruplu.
-4. [ ] **Hızlı arama + filtreler** (SE "indexed search")
+4. [x] **Hızlı arama + filtreler** (SE "indexed search") ✅ 8.13
    - `MediaStore.Files` ile ad araması anında; ek filtre: tür, boyut (> 100 MB…), tarih.
    - Arama kutusu üst çubukta açılsın, sonuçlar canlı güncellensin.
-5. [ ] **Kasa: parmak izi + otomatik kilit** (SE, XP, FG)
+5. [x] **Kasa: parmak izi + otomatik kilit** (SE, XP, FG) ✅ 8.14
    - `BiometricPrompt`; parola `AndroidKeyStore` anahtarıyla şifrelenip saklanır.
    - Uygulama arka plana geçince (veya X dakika sonra) açık kasalar kilitlenir (ayar).
-6. [ ] **Resim görüntüleyici:** iki parmakla yakınlaştırma, çift dokunma, kaydırarak geçiş,
+6. [x] **Resim görüntüleyici:** iki parmakla yakınlaştırma, çift dokunma, kaydırarak geçiş, ✅ 8.7
    döndürme, EXIF bilgisi, paylaş/sil düğmeleri; HEIC/AVIF için `ImageDecoder` (Android 9+).
-7. [ ] **Ana ekrana kısayol** (XP, MX, TC): basılı tutma menüsüne "Ana ekrana ekle";
+7. [x] **Ana ekrana kısayol** (XP, MX, TC): basılı tutma menüsüne "Ana ekrana ekle"; ✅ 8.14
    `ShortcutManager.requestPinShortcut` → uygulama o klasörü açar.
 
 ### Ö2
@@ -202,7 +202,7 @@ Karşılaştırılan uygulamalar:
    - `Vfs` arayüzü hazır: `GDriveFs`, `DropboxFs` sınıfları; giriş için OAuth (PKCE) + tarayıcı.
 9. [ ] **Shizuku ile Android/data ve obb** (SE): Shizuku kuruluysa izin iste, `ShizukuFs`
    ile bu klasörleri listele/kopyala. Root gerekmez.
-10. [ ] **LAN'da otomatik bulma** (XP, TC, CX): Tara düğmesi SMB (445 portu) ve FTP (21) açık
+10. [x] **LAN'da otomatik bulma** (XP, TC, CX): Tara düğmesi SMB (445 portu) ve FTP (21) açık ✅ 8.17
     cihazları alt ağda paralel tarayıp listelesin; NetBIOS adlarıyla.
 11. [ ] **Paneller arası sürükle-bırak** (SE): satıra basılı tutup diğer panele sürükleyince
     "Kopyala / Taşı" sorusu. `View.startDragAndDrop` + `OnDragListener`.
@@ -210,36 +210,36 @@ Karşılaştırılan uygulamalar:
     - Yazma koparsa: konumu kaydet, "okuyucuyu çıkarıp yeniden takın" de, kaldığı bloktan sürdür.
     - Çok yuvalı okuyucu: LUN'ları tek tek sorgula, kart takılı olanı seç (şu an LUN 0).
     - 1. maddedeki servisle arka planda yazma.
-13. [ ] **Sahte kart testi (gerçek kapasite)** — telefon dükkânı için çok işe yarar:
+13. [x] **Sahte kart testi (gerçek kapasite)** — telefon dükkânı için çok işe yarar: ✅ 8.15
     kartın tamamına iz bırakan veri yaz, geri oku, "gerçek kapasite X GB" raporu (H2testw mantığı).
     Kart araçlarına "Kapasite testi".
-14. [ ] **Temizlik** (FG, CX): uygulama önbellekleri (izin elverdiğince), boş klasörler,
+14. [x] **Temizlik** (FG, CX): uygulama önbellekleri (izin elverdiğince), boş klasörler, ✅ 8.16
     büyük dosyalar, eski indirilenler, ekran görüntüleri, **kopya dosyalar** (önce boyut, sonra
     SHA-1 ile eşleşme). Kök listede "Temizlik" bölümü.
 15. [ ] **Arşiv içine ekleme/silme** (XP, MX, TC): normal (parolasız) ZIP'lerde de; zip4j
     zaten var, `ZipFs` yerine yazılabilir bir `Zip4jFs` kipi kullanılabilir.
-16. [ ] **Video oynatıcı:** ExoPlayer (Media3) ile; `.srt` altyazı, kaydırarak ses/parlaklık/ileri
+16. [x] **Video oynatıcı:** ExoPlayer (Media3) ile; `.srt` altyazı, kaydırarak ses/parlaklık/ileri ✅ 8.10 (ExoPlayer yerine yerleşik oynatıcı)
     sarma, hız, kaldığı yerden devam. (APK boyutu ~2 MB artar.)
 17. [ ] **Izgara görünümü** + klasör başına görünüm (MX): resim/video klasörlerinde küçük
     resim ızgarası; ayar klasör yoluna göre saklanır.
-18. [ ] **APK araçları** (SE): `.apks/.xapk` kurma (`PackageInstaller` oturumu), yüklü
+18. [x] **APK araçları** (SE): `.apks/.xapk` kurma (`PackageInstaller` oturumu), yüklü ✅ 8.9 + 8.20
     uygulamanın tüm parçalarını `.apks` olarak dışa aktarma, APK izinleri/sürüm bilgisi.
 
 ### Ö3
 
 19. [ ] **Sekmeler** (MX, TC): her panelde birden çok sekme, üstte küçük şerit.
-20. [ ] **Metin düzenleyici:** bul/değiştir, satır numarası, sözdizimi renklendirme
+20. [x] **Metin düzenleyici:** bul/değiştir, satır numarası, sözdizimi renklendirme ✅ 8.8
     (JSON, XML, HTML, Java, Python), kodlama seçimi (UTF-8, Windows-1251/1254).
-21. [ ] **EPUB okuyucu** (MX): EPUB zaten ZIP; bölümleri WebView'de göster.
+21. [x] **EPUB okuyucu** (MX): EPUB zaten ZIP; bölümleri WebView'de göster. ✅ 8.19
 22. [ ] **DLNA/UPnP gezme** (XP, CX) ve **Chromecast** (SE).
 23. [ ] **FTPS (TLS)** istemci ve sunucu (commons-net `FTPSClient` mevcut).
 24. [ ] **SSH terminal** (XP): JSch zaten var; basit terminal ekranı.
-25. [ ] **İki klasörü karşılaştır / eşitle** (TC): ad+boyut+tarih farkları, tek yönlü eşitleme.
-26. [ ] **Dosya bölme/birleştirme** (MX): büyük dosyayı FAT32 için 4 GB parçalara bölme
+25. [x] **İki klasörü karşılaştır / eşitle** (TC): ad+boyut+tarih farkları, tek yönlü eşitleme. ✅ 8.18 (karşılaştırma; eşitleme yok)
+26. [x] **Dosya bölme/birleştirme** (MX): büyük dosyayı FAT32 için 4 GB parçalara bölme ✅ 8.18
     (kart araçlarıyla uyumlu).
-27. [ ] **Geri al:** son taşıma/ad değiştirme/çöpe atma için 10 saniyelik "Geri al" çubuğu.
-28. [ ] **Bluetooth ile gönder** (MX): sistem paylaşımına yönlendirme yeterli.
-29. [ ] **Simge paketi ve serbest renk seçimi** (MX): Görünüm ekranına "Özel renk" (renk tekerleği).
+27. [x] **Geri al:** son taşıma/ad değiştirme/çöpe atma için 10 saniyelik "Geri al" çubuğu. ✅ 8.4
+28. [x] **Bluetooth ile gönder** (MX): sistem paylaşımına yönlendirme yeterli. ✅ Paylaş menüsünde zaten var
+29. [x] **Simge paketi ve serbest renk seçimi** (MX): Görünüm ekranına "Özel renk" (renk tekerleği). ✅ 8.18 (Material You renkleri; simge paketi yok)
 30. [ ] **Tablet / katlanabilir düzen ve klavye kısayolları** (SE): Ctrl+C/V/X, Del, F2,
     ok tuşları, fare sağ tık menüsü.
 31. [ ] **Widget:** depolama doluluğu + sık kullanılan klasörler.
