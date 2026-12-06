@@ -2220,6 +2220,7 @@ public class ExplorerActivity extends Activity {
         // Eski düğümlerin durumunu taşı
         Map<String, TNode> old = new HashMap<>();
         for (TNode n : p.roots) old.put(n.key, n);
+        final List<TNode> stillLoading = new ArrayList<>();
         for (TNode n : out) {
             TNode o = old.get(n.key);
             if (o == null || o == n) continue;
@@ -2229,10 +2230,17 @@ public class ExplorerActivity extends Activity {
                 n.dirs = o.dirs;
                 n.files = o.files;
                 for (TNode c : n.children) c.parent = n;
+                // eski düğüm hâlâ yükleniyorsa sonuç ona gider; yenisini yeniden yükle
+                boolean loading = n.children.isEmpty()
+                        || (n.children.size() == 1 && "loading".equals(n.children.get(0).group));
+                if (loading) stillLoading.add(n);
             }
             if (p.current == o) p.current = n;
             if (p.selected.remove(o)) p.selected.add(n);
         }
+        for (final TNode n : stillLoading) main.post(() -> {
+            if (n.expanded && p.roots.contains(n)) expand(p, n);
+        });
         return out;
     }
 
