@@ -1304,10 +1304,10 @@ public class ExplorerActivity extends Activity {
             list.setLayoutManager(lm);
             list.setVerticalScrollBarEnabled(true);
             list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
-            DefaultItemAnimator anim = new TreeAnimator();
-            anim.setAddDuration(Motion.d(180));
-            anim.setRemoveDuration(Motion.d(110));
-            anim.setMoveDuration(Motion.d(200));
+            DefaultItemAnimator anim = new DefaultItemAnimator();
+            anim.setAddDuration(Motion.d(140));
+            anim.setRemoveDuration(Motion.d(90));
+            anim.setMoveDuration(Motion.d(160));
             anim.setChangeDuration(0);
             anim.setSupportsChangeAnimations(false);
             list.setItemAnimator(anim);
@@ -1638,41 +1638,6 @@ public class ExplorerActivity extends Activity {
                 if (frameFirst) cv.drawLine(0, o, w, o, frame);
                 if (frameLast) cv.drawLine(0, h - o, w, h - o, frame);
             }
-        }
-    }
-
-    /** Klasör açılınca çocuk satırlar yukarıdan kayıp solarak, sırayla gelir. */
-    final class TreeAnimator extends DefaultItemAnimator {
-        private long lastAdd;
-        private int addIdx;
-
-        @Override
-        public boolean animateAdd(RecyclerView.ViewHolder h) {
-            if (Motion.off()) {
-                dispatchAddFinished(h);
-                return false;
-            }
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - lastAdd > 60) addIdx = 0;
-            lastAdd = now;
-            final View v = h.itemView;
-            v.animate().cancel();
-            v.setAlpha(0f);
-            v.setTranslationY(-dp(8));
-            dispatchAddStarting(h);
-            v.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(Math.min(addIdx++, 8) * 16L)
-                    .setDuration(180).setInterpolator(Motion.EMPH_DECEL)
-                    .withEndAction(() -> dispatchAddFinished(h)).start();
-            return false;
-        }
-
-        @Override
-        public void endAnimation(RecyclerView.ViewHolder h) {
-            h.itemView.animate().cancel();
-            h.itemView.setAlpha(1f);
-            h.itemView.setTranslationY(0f);
-            super.endAnimation(h);
         }
     }
 
