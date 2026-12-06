@@ -23,13 +23,14 @@ public class OpService extends Service {
     private static volatile boolean running;
     private static long lastNotify;
     private static Context app;
-
-    /** İşlem başlarken çağrılır. */
-    public static void begin(Context c, String t) {
-        app = c.getApplicationContext();
-        title = t;
-        percent = -1;
-        running = true;
+    private static OpService inst;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    /**
+     * Servis yalnız 2 saniyeden uzun süren işlemlerde başlatılır. Kısa işlemlerde hiç başlatılmaz;
+     * çünkü startForegroundService'ten hemen sonra durdurmak Android 8+ sürümlerinde uygulamayı çökertir.
+     */
+    private static final Runnable START = () -> {
+        if (!running || app == null) return;
         try {
             Intent i = new Intent(app, OpService.class);
             if (Build.VERSION.SDK_INT >= 26) app.startForegroundService(i);
@@ -37,6 +38,16 @@ public class OpService extends Service {
         } catch (RuntimeException ignored) {
             // arka planda başlatma yasaksa işlem yine sürer, yalnız bildirim olmaz
         }
+    };
+
+    /** İşlem başlarken çağrılır. */
+    public static void begin(Context c, String t) {
+        app = c.getApplicationContext();
+        title = t;
+        percent = -1;
+        running = true;
+        MAIN.removeCallbacks(START);
+        MAIN.postDelayed(START, 2000);
     }
 
     /** İlerleme (0..100); sık çağrılabilir, bildirim saniyede en çok bir kez güncellenir. */
@@ -46,17 +57,17 @@ public class OpService extends Service {
         if (app == null || now - lastNotify < 1000) return;
         lastNotify = now;
         NotificationManager nm = (NotificationManager) app.getSystemService(NOTIFICATION_SERVICE);
-        if (running && nm != null) nm.notify(NID, build(app));
+        if (running && inst != null && nm != null) nm.notify(NID, build(app));
     }
 
     public static void end() {
         running = false;
-        if (app != null) {
-            try {
-                app.stopService(new Intent(app, OpService.class));
-            } catch (RuntimeException ignored) {
-            }
-        }
+        MAIN.post(() -> {
+            MAIN.removeCallbacks(START);
+            // Servis başladıysa (startForeground çağrıldıysa) kendini kapatır; henüz başlamadıysa
+            // onStartCommand önce startForeground çağırıp sonra kapanır.
+            if (inst != null) inst.stopSelf();
+        });
     }
 
     private static Notification build(Context c) {
@@ -97,12 +108,14 @@ public class OpService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        inst = this;
         if (!running) stopSelf();
         return START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        if (inst == this) inst = null;
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE);
         else stopForeground(true);
         super.onDestroy();
