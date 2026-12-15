@@ -186,11 +186,6 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <activity
-            android:name=".PickerActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
-            android:exported="false"
-            android:theme="@style/ExplorerTheme" />
-        <activity
             android:name=".KopruActivity"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
