@@ -812,9 +812,7 @@ public class MainActivity extends Activity {
 
     private void pickImage() {
         if (storage == null || busy) return;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
+        Intent intent = ExplorerActivity.picker(this, "İmaj dosyası seçin", false);
         try {
             startActivityForResult(intent, REQ_OPEN_IMAGE);
         } catch (RuntimeException e) {
@@ -961,9 +959,7 @@ public class MainActivity extends Activity {
 
     private void pickPs2() {
         if (storage == null || busy) return;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
+        Intent intent = ExplorerActivity.picker(this, "PS2 oyunu seçin (ISO)", false);
         try {
             startActivityForResult(intent, REQ_OPEN_PS2);
         } catch (RuntimeException e) {
@@ -1058,9 +1054,7 @@ public class MainActivity extends Activity {
 
     private void pickIso() {
         if (storage == null || busy) return;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
+        Intent intent = ExplorerActivity.picker(this, "Windows ISO dosyası seçin", false, "iso");
         try {
             startActivityForResult(intent, REQ_OPEN_ISO);
         } catch (RuntimeException e) {

@@ -215,6 +215,8 @@ public final class DiskFormatter {
                 Spec s = specs.get(i);
                 mbrEntry(mbr, i, s.mbrType, s.start, s.count);
             }
+            // İlk bölüm "etkin" (0x80): bazı UEFI/BIOS'lar etkin bölümü olmayan USB'yi önyükleme menüsünde göstermiyor
+            if (!specs.isEmpty()) mbr[446] = (byte) 0x80;
             putInt(mbr, 440, new SecureRandom().nextInt()); // disk imzası
             mbr[510] = 0x55;
             mbr[511] = (byte) 0xAA;

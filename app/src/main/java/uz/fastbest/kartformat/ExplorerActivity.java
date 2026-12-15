@@ -179,9 +179,11 @@ public class ExplorerActivity extends Activity {
         boolean temp;
         int dirs = -1;
         int files = -1;
+        /** ZIP dosyası: içeriği dosyanın altında, yerinde açılır (X-plore gibi). */
+        boolean arcable;
 
         boolean expandable() {
-            return kind == K_VOLUME || kind == K_DIR || kind == K_GROUP;
+            return kind == K_VOLUME || kind == K_DIR || kind == K_GROUP || arcable;
         }
 
         boolean fileish() {
@@ -204,6 +206,7 @@ public class ExplorerActivity extends Activity {
 
     private SharedPreferences prefs;
     private LocalFs internal;
+    private LocalFs claudeFs;
     private final List<LocalFs> otherVolumes = new ArrayList<>();
     private UsbSession usb;
     private VaultFs vault;
@@ -260,6 +263,8 @@ public class ExplorerActivity extends Activity {
         usb = new UsbSession(this);
         NtfsFormatter.tool = new File(getApplicationInfo().nativeLibraryDir, "libmkntfs.so");
         NtfsFormatter.workDir = getCacheDir();
+        if (Kopru.sp(this).getBoolean("auto", false) && !Kopru.token(this).isEmpty()) KopruService.start(this, false);
+        Guncelle.checkSometimes(this);
         BootCode.load(getAssets());
         buildUi();
 
@@ -299,6 +304,25 @@ public class ExplorerActivity extends Activity {
 
     /** Başka uygulamadan seçim isteği (GET_CONTENT / PICK) geldiyse true. */
     private boolean pickMode;
+    /** Seçici kipinde kabul edilen uzantılar (null: hepsi) ve çoklu seçim izni. */
+    private String[] pickExts;
+    private boolean pickMulti;
+    private TextView topTitle;
+
+    /** Uygulamanın kendi dosya seçicisi: sistemin dosya yöneticisi yerine bu ekran açılır. */
+    static Intent picker(android.content.Context c, String title, boolean multi, String... exts) {
+        Intent i = new Intent(c, PickerActivity.class).setAction(Intent.ACTION_GET_CONTENT)
+                .putExtra("pick_title", title).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multi);
+        if (exts != null && exts.length > 0) i.putExtra("pick_ext", exts);
+        return i;
+    }
+
+    private boolean pickAccepts(VNode f) {
+        if (pickExts == null) return true;
+        String n = f.name.toLowerCase(Locale.ROOT);
+        for (String e : pickExts) if (n.endsWith("." + e)) return true;
+        return false;
+    }
 
     /** Klasör ya da arşiv açma isteklerini ve dosya seçme isteklerini karşılar. */
     private void handleIntent(Intent in) {
@@ -306,7 +330,17 @@ public class ExplorerActivity extends Activity {
         String act = in.getAction();
         if (Intent.ACTION_GET_CONTENT.equals(act) || Intent.ACTION_PICK.equals(act)) {
             pickMode = true;
-            toast("Bir dosya seçin");
+            pickExts = in.getStringArrayExtra("pick_ext");
+            pickMulti = in.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false);
+            String t = in.getStringExtra("pick_title");
+            if (topTitle != null) {
+                topTitle.setText(L.t(t != null ? t : "Bir dosya seçin"));
+                topTitle.setTextColor(ACCENT);
+            }
+            if (pickMulti) toast("Birden fazla dosya için uzun basıp işaretleyin, sonra üstteki ✓ sayısına dokunun");
+            // Son seçim yapılan klasörden başla
+            String last = getSharedPreferences("pick", MODE_PRIVATE).getString("dir", null);
+            if (last != null && new File(last).isDirectory()) startReveal(panes[active], last);
             return;
         }
         if (!Intent.ACTION_VIEW.equals(act) || in.getData() == null) return;
@@ -319,6 +353,12 @@ public class ExplorerActivity extends Activity {
                 return;
             }
             if (f.isFile()) {
+                String e = f.getName().toLowerCase(Locale.ROOT);
+                if ((e.endsWith(".zip") || e.endsWith(".jar")) && !Zip4jFs.isEncrypted(f)) {
+                    // ZIP bulunduğu klasörde, kendi altında açılır
+                    startReveal(panes[active], f.getAbsolutePath());
+                    return;
+                }
                 startReveal(panes[active], f.getParent());
                 TNode t = fileNode(null, fsFor(f).node(f));
                 openFile(t);
@@ -373,13 +413,77 @@ public class ExplorerActivity extends Activity {
         String p = u.getPath();
         if (p != null && p.startsWith("/storage/")) return p;
         if (p != null && p.contains("/storage/emulated/")) return p.substring(p.indexOf("/storage/emulated/"));
+        if (!"content".equals(u.getScheme())) return null;
+        // İndirilenler: "raw:/storage/..." ya da "msf:123" belge kimlikleri
+        if ("com.android.providers.downloads.documents".equals(auth)) {
+            try {
+                String id = android.provider.DocumentsContract.getDocumentId(u);
+                if (id != null && id.startsWith("raw:")) return id.substring(4);
+                if (id != null && id.startsWith("msf:") && Build.VERSION.SDK_INT >= 29) {
+                    String d = dataColumn(android.provider.MediaStore.Files.getContentUri("external"),
+                            android.provider.MediaStore.MediaColumns._ID + "=?", new String[]{id.substring(4)});
+                    if (d != null) return d;
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        // Medya sağlayıcıları gerçek yolu "_data" sütununda verir
+        String d = dataColumn(u, null, null);
+        if (d != null && new File(d).isFile()) return d;
+        // Chrome ve diğerleri: aynı ad ve boyuttaki dosyayı indirilenlerde ara
+        String name = null;
+        long size = -1;
+        try (Cursor cur = getContentResolver().query(u, null, null, null, null)) {
+            if (cur != null && cur.moveToFirst()) {
+                int i = cur.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                if (i >= 0) name = cur.getString(i);
+                int j = cur.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                if (j >= 0 && !cur.isNull(j)) size = cur.getLong(j);
+            }
+        } catch (RuntimeException ignored) {
+        }
+        if (name == null && u.getLastPathSegment() != null) name = new File(u.getLastPathSegment()).getName();
+        if (name == null || name.isEmpty()) return null;
+        File root = internal.rootFile();
+        File[] places = {new File(root, "Download"), new File(root, "Downloads"), new File(root, "Claude"), root,
+                new File(root, "Documents")};
+        for (File dir : places) {
+            File f = new File(dir, name);
+            if (f.isFile() && (size < 0 || f.length() == size)) return f.getAbsolutePath();
+        }
+        File dl = new File(root, "Download");
+        File[] subs = dl.listFiles();
+        if (subs != null) for (File sd : subs) {
+            if (!sd.isDirectory()) continue;
+            File f = new File(sd, name);
+            if (f.isFile() && (size < 0 || f.length() == size)) return f.getAbsolutePath();
+        }
+        return null;
+    }
+
+    private String dataColumn(Uri u, String sel, String[] args) {
+        try (Cursor cur = getContentResolver().query(u, new String[]{"_data"}, sel, args, null)) {
+            if (cur != null && cur.moveToFirst()) {
+                int i = cur.getColumnIndex("_data");
+                if (i >= 0) return cur.getString(i);
+            }
+        } catch (RuntimeException ignored) {
+        }
         return null;
     }
 
     /** Seçici kipinde dokunulan dosyayı isteyen uygulamaya geri verir. */
     private boolean deliverPick(VNode f) {
         if (!pickMode || f == null || f.dir) return false;
+        if (!pickAccepts(f)) {
+            StringBuilder b = new StringBuilder();
+            for (String e : pickExts) b.append(b.length() == 0 ? "" : ", ").append(e.toUpperCase(Locale.ROOT));
+            toast(L.t("Bu dosya seçilemez. Beklenen: ") + b);
+            return true;
+        }
         withLocal(f, file -> {
+            if (file.getParentFile() != null)
+                getSharedPreferences("pick", MODE_PRIVATE).edit().putString("dir", file.getParent()).apply();
             try {
                 Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", file);
                 Intent r = new Intent();
@@ -393,6 +497,37 @@ public class ExplorerActivity extends Activity {
             }
             finish();
         });
+        return true;
+    }
+
+    /** Çoklu seçimde işaretli dosyaları birlikte geri verir. */
+    private boolean deliverPickMany(java.util.Collection<TNode> sel) {
+        if (!pickMode || !pickMulti || sel.isEmpty()) return false;
+        ClipData clip = null;
+        Uri first = null;
+        String dir = null;
+        for (TNode t : sel) {
+            VNode v = t.node;
+            if (v == null || v.dir || !pickAccepts(v)) continue;
+            File f = v.fs.localFile(v);
+            if (f == null) continue;
+            Uri u = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+            if (first == null) {
+                first = u;
+                clip = ClipData.newRawUri(f.getName(), u);
+                dir = f.getParent();
+            } else clip.addItem(new ClipData.Item(u));
+        }
+        if (first == null) {
+            toast("Seçilebilir dosya yok");
+            return true;
+        }
+        if (dir != null) getSharedPreferences("pick", MODE_PRIVATE).edit().putString("dir", dir).apply();
+        Intent r = new Intent().setData(first);
+        r.setClipData(clip);
+        r.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        setResult(RESULT_OK, r);
+        finish();
         return true;
     }
 
@@ -695,6 +830,7 @@ public class ExplorerActivity extends Activity {
         top.setPadding(dp(16), 0, dp(4), 0);
         top.setMinimumHeight(dp(52));
         TextView title = label(getString(R.string.app_name), 20, TEXT);
+        topTitle = title;
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         top.addView(topButton(R.drawable.ic_m_search, v -> askSearch()));
         top.addView(topButton(R.drawable.ic_m_sort, v -> askSort()));
@@ -1282,6 +1418,7 @@ public class ExplorerActivity extends Activity {
         final List<TNode> visible = new ArrayList<>();
         final Set<TNode> selected = new LinkedHashSet<>();
         TNode current;
+        TextView selCount;
 
         Pane(int index) {
             this.index = index;
@@ -1297,7 +1434,23 @@ public class ExplorerActivity extends Activity {
             chip.setOrientation(LinearLayout.HORIZONTAL);
             chip.setGravity(Gravity.CENTER_VERTICAL);
             chipScroll.addView(chip);
-            View chipRow = chipScroll;
+            LinearLayout chipRow = new LinearLayout(ExplorerActivity.this);
+            chipRow.setOrientation(LinearLayout.HORIZONTAL);
+            chipRow.setGravity(Gravity.CENTER_VERTICAL);
+            chipRow.addView(chipScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            selCount = new TextView(ExplorerActivity.this);
+            selCount.setTextSize(16 * Theme.SCALE);
+            selCount.setTextColor(Theme.ACCENT);
+            selCount.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+            selCount.setPadding(dp(6), 0, dp(10), 0);
+            selCount.setVisibility(View.GONE);
+            selCount.setOnClickListener(v -> {
+                if (deliverPickMany(selected)) return;
+                selected.clear();
+                refresh();
+            });
+            chipRow.addView(selCount, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
             content.addView(chipRow);
             list = new RecyclerView(ExplorerActivity.this);
             lm = new LinearLayoutManager(ExplorerActivity.this);
@@ -1359,6 +1512,14 @@ public class ExplorerActivity extends Activity {
                 }, false).dispatchUpdatesTo(adapter);
             }
             updateChip();
+            if (selCount != null) {
+                if (selected.isEmpty()) {
+                    selCount.setVisibility(View.GONE);
+                } else {
+                    selCount.setText((pickMode && pickMulti ? L.t("Seç") + " ✓ " : "✓ ") + selected.size());
+                    selCount.setVisibility(View.VISIBLE);
+                }
+            }
             if (index == active) updateToolbar();
         }
 
@@ -2129,7 +2290,32 @@ public class ExplorerActivity extends Activity {
         t.icon = iconFor(v);
         String d = date(v.modified);
         t.sub = v.dir ? d : DiskOps.sizeText(Math.max(0, v.size)) + (d == null ? "" : "  •  " + d);
+        if (!v.dir) {
+            String e = v.ext();
+            if ((e.equals("zip") || e.equals("jar")) && v.fs.localFile(v) != null) t.arcable = true;
+        }
         return t;
+    }
+
+    private final Map<String, ZipFs> inlineZips = new HashMap<>();
+
+    /** Yerinde açılan ZIP'in kökü (gerekirse açar; arka planda çağrılır). */
+    private VNode inlineZipRoot(TNode n) throws IOException {
+        File f = n.node.fs.localFile(n.node);
+        if (f == null) throw new IOException("ZIP okunamadı");
+        String key = f.getAbsolutePath() + "|" + f.length() + "|" + f.lastModified();
+        ZipFs z;
+        synchronized (inlineZips) {
+            z = inlineZips.get(key);
+        }
+        if (z == null) {
+            if (Zip4jFs.isEncrypted(f)) throw new IOException(L.t("Parolalı ZIP: uzun basıp açın"));
+            z = new ZipFs(f);
+            synchronized (inlineZips) {
+                inlineZips.put(key, z);
+            }
+        }
+        return z.root();
     }
 
     private TNode special(String key, int kind, int icon, String title, String sub) {
@@ -2174,6 +2360,13 @@ public class ExplorerActivity extends Activity {
         for (TNode n : p.roots) if (n.temp) out.add(n);
         out.add(volumeNode(internal, R.drawable.ic_phone,
                 "vol:" + internal.rootFile().getAbsolutePath(), internal.rootFile().getAbsolutePath()));
+        File claudeDir = Kopru.root();
+        if (hasStorageAccess() && !claudeDir.isDirectory()) claudeDir.mkdirs();
+        if (claudeDir.isDirectory()) {
+            if (claudeFs == null) claudeFs = new LocalFs("Claude", claudeDir);
+            out.add(volumeNode(claudeFs, R.drawable.ic_cloud, "vol:" + claudeDir.getAbsolutePath(),
+                    L.t("Claude'un düzenleyebildiği klasör")));
+        }
         for (LocalFs v : otherVolumes) {
             out.add(volumeNode(v, R.drawable.ic_sdcard, "vol:" + v.rootFile().getAbsolutePath(),
                     v.rootFile().getAbsolutePath()));
@@ -2278,6 +2471,13 @@ public class ExplorerActivity extends Activity {
             return;
         }
         p.current = n;
+        if (n.arcable && n.kind == K_FILE) {
+            File lf = n.node.fs.localFile(n.node);
+            if (lf != null && !Zip4jFs.isEncrypted(lf)) {
+                toggle(p, n);
+                return;
+            }
+        }
         switch (n.kind) {
             case K_ACTION:
                 p.refresh();
@@ -2322,6 +2522,9 @@ public class ExplorerActivity extends Activity {
         final boolean multi = p.selected.size() > 1;
         final List<Object[]> items = new ArrayList<>();
         items.add(new Object[]{R.drawable.ic_t_info, "Özellikler", (Runnable) this::showProperties});
+        if (v != null && (multi || !v.dir)) {
+            items.add(new Object[]{R.drawable.ic_t_info, "Hash (SHA-256/MD5)", (Runnable) () -> hashFiles(targets(p))});
+        }
         if (v != null && !multi) {
             items.add(new Object[]{R.drawable.ic_m_panes, active == 0 ? "Sağda göster" : "Solda göster",
                     (Runnable) () -> showInOther(n)});
@@ -2358,6 +2561,13 @@ public class ExplorerActivity extends Activity {
             items.add(new Object[]{R.drawable.ic_t_copy, "Kopyasını oluştur", (Runnable) () -> duplicate(v)});
         }
         items.add(new Object[]{R.drawable.ic_t_zip, "ZIP oluştur", (Runnable) this::askZip});
+        if (writable && v != null && v.fs.localFile(v) != null) {
+            items.add(new Object[]{R.drawable.ic_t_move, v.dir && !multi ? "İçini türe göre klasörlere ayır"
+                    : "Türe göre klasörlere ayır", (Runnable) () -> sortByType(targets(p))});
+        }
+        if (v != null && v.dir && !multi && v.fs.localFile(v) != null) {
+            items.add(new Object[]{R.drawable.ic_t_copy, "Aynı dosyaları bul", (Runnable) () -> findDuplicates(v)});
+        }
         items.add(new Object[]{R.drawable.ic_check, p.selected.contains(n) ? "İşareti kaldır" : "İşaretle", (Runnable) () -> {
             if (!p.selected.remove(n)) p.selected.add(n);
             p.refresh();
@@ -2850,6 +3060,12 @@ public class ExplorerActivity extends Activity {
     }
 
     private Loader loaderFor(final Pane p, final TNode n) {
+        if (n.arcable && n.kind == K_FILE) {
+            return parent -> {
+                VNode r = inlineZipRoot(parent);
+                return dirChildren(parent, r.fs.list(r));
+            };
+        }
         if (n.kind == K_VOLUME || n.kind == K_DIR) {
             return parent -> dirChildren(parent, parent.node.fs.list(parent.node));
         }
@@ -2926,12 +3142,40 @@ public class ExplorerActivity extends Activity {
         return new LocalFs(base.getName(), base);
     }
 
+    private static boolean isMedia(VNode v) {
+        String e = v.ext();
+        return IMAGES.contains(e) || VIDEO.contains(e) || AUDIO.contains(e);
+    }
+
     private Comparator<VNode> comparator() {
+        return comparator(null);
+    }
+
+    private Comparator<VNode> comparator(final Map<String, String> music) {
         final String sort = prefs.getString("sort", "name");
         final boolean desc = prefs.getBoolean("desc", false);
         final boolean foldersFirst = prefs.getBoolean("foldersFirst", true);
+        final String media = prefs.getString("mediaSort", "def");
+        final String dirSort = prefs.getString("dirSort", "name");
         return (a, b) -> {
             if (foldersFirst && a.dir != b.dir) return a.dir ? -1 : 1;
+            if (a.dir && b.dir && !"name".equals(dirSort)) {
+                int r = Long.compare(a.modified, b.modified);
+                if (r == 0) r = natural(a.name, b.name);
+                return "new".equals(dirSort) ? -r : r;
+            }
+            if (!a.dir && !b.dir && !"def".equals(media) && isMedia(a) && isMedia(b)) {
+                int r = Long.compare(a.modified, b.modified);
+                if (r == 0) r = natural(a.name, b.name);
+                return "new".equals(media) ? -r : r;
+            }
+            if (music != null && !a.dir && !b.dir) {
+                String ka = music.get(a.path), kb = music.get(b.path);
+                if (ka != null && kb != null) {
+                    int r = natural(ka, kb);
+                    if (r != 0) return desc ? -r : r;
+                }
+            }
             int r;
             switch (sort) {
                 case "size":
@@ -2942,13 +3186,54 @@ public class ExplorerActivity extends Activity {
                     break;
                 case "type":
                     r = a.ext().compareTo(b.ext());
-                    if (r == 0) r = a.name.compareToIgnoreCase(b.name);
+                    if (r == 0) r = natural(a.name, b.name);
                     break;
                 default:
-                    r = a.name.compareToIgnoreCase(b.name);
+                    r = natural(a.name, b.name);
             }
+            if (r == 0 && !"name".equals(sort)) r = natural(a.name, b.name);
             return desc ? -r : r;
         };
+    }
+
+    /** Müzik dosyaları için sanatçı / albüm / parça no / başlık anahtarı (MediaStore'dan). */
+    private Map<String, String> musicKeys(List<VNode> list) {
+        if (!prefs.getBoolean("musicMeta", false)) return null;
+        String dir = null;
+        for (VNode v : list) {
+            if (v.dir || !AUDIO.contains(v.ext())) continue;
+            File f = v.fs.localFile(v);
+            if (f != null && f.getParentFile() != null) {
+                dir = f.getParentFile().getAbsolutePath();
+                break;
+            }
+        }
+        if (dir == null) return null;
+        Map<String, String> byFile = new HashMap<>();
+        try (Cursor cur = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                new String[]{"_data", MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM,
+                        MediaStore.Audio.Media.TRACK, MediaStore.Audio.Media.TITLE},
+                "_data LIKE ?", new String[]{dir + "/%"}, null)) {
+            if (cur != null) while (cur.moveToNext()) {
+                String path = cur.getString(0);
+                if (path == null) continue;
+                String ar = cur.getString(1), al = cur.getString(2), ti = cur.getString(4);
+                int tr = cur.getInt(3);
+                byFile.put(path, (ar == null ? "~" : ar) + "\u0001" + (al == null ? "~" : al) + "\u0001"
+                        + String.format(Locale.ROOT, "%05d", tr) + "\u0001" + (ti == null ? "" : ti));
+            }
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+        Map<String, String> out = new HashMap<>();
+        for (VNode v : list) {
+            if (v.dir) continue;
+            File f = v.fs.localFile(v);
+            if (f == null) continue;
+            String k = byFile.get(f.getAbsolutePath());
+            if (k != null) out.put(v.path, k);
+        }
+        return out.isEmpty() ? null : out;
     }
 
     private List<TNode> dirChildren(TNode parent, List<VNode> list) {
@@ -2961,7 +3246,7 @@ public class ExplorerActivity extends Activity {
             sorted.add(k);
             if (k.dir) dirs++; else files++;
         }
-        Collections.sort(sorted, comparator());
+        Collections.sort(sorted, comparator(musicKeys(sorted)));
         parent.dirs = dirs;
         parent.files = files;
         List<TNode> out = new ArrayList<>();
@@ -3696,54 +3981,330 @@ public class ExplorerActivity extends Activity {
                 }).show();
     }
 
-    /** Çoklu seçimde kalıpla ad değiştirme: # işaretleri sıra numarası olur, * eski ad. */
+    // ------------------------------------------------------------------ toplu işlem araçları
+
+    private static String extOf(String name) {
+        int d = name.lastIndexOf('.');
+        return d > 0 ? name.substring(d + 1).toLowerCase(Locale.ROOT) : "";
+    }
+
+    private static String typeFolder(String e) {
+        if (VIDEO.contains(e)) return "Videolar";
+        if (IMAGES.contains(e)) return "Fotoğraflar";
+        if (AUDIO.contains(e)) return "Müzikler";
+        if (ARCHIVES.contains(e)) return "Arşivler";
+        if (e.equals("apk") || e.equals("apks") || e.equals("xapk") || e.equals("apkm")) return "Uygulamalar";
+        if (e.equals("pdf") || e.equals("ppt") || e.equals("pptx") || e.equals("epub") || DOCS.contains(e)
+                || SHEETS.contains(e) || TEXTS.contains(e)) return "Belgeler";
+        return "Diğer";
+    }
+
+    private static File uniqueIn(File dir, String name) {
+        File t = new File(dir, name);
+        if (!t.exists()) return t;
+        int d = name.lastIndexOf('.');
+        String b = d > 0 ? name.substring(0, d) : name, e = d > 0 ? name.substring(d) : "";
+        for (int i = 2; ; i++) {
+            t = new File(dir, b + " (" + i + ")" + e);
+            if (!t.exists()) return t;
+        }
+    }
+
+    /** Dosyaları Videolar, Fotoğraflar, Müzikler, Belgeler, Arşivler, Uygulamalar, Diğer klasörlerine taşır. */
+    private void sortByType(final List<VNode> sel) {
+        if (sel.isEmpty()) return;
+        File f0 = sel.get(0).fs.localFile(sel.get(0));
+        if (f0 == null) {
+            toast("Sadece telefon belleğindeki dosyalarda çalışır");
+            return;
+        }
+        final List<File> files = new ArrayList<>();
+        final File base;
+        if (sel.size() == 1 && f0.isDirectory()) {
+            base = f0;
+            File[] k = f0.listFiles();
+            if (k != null) for (File x : k) if (x.isFile() && !x.getName().startsWith(".")) files.add(x);
+        } else {
+            base = f0.getParentFile();
+            for (VNode n : sel) {
+                File x = n.fs.localFile(n);
+                if (x != null && x.isFile()) files.add(x);
+            }
+        }
+        if (files.isEmpty() || base == null) {
+            toast("Ayrılacak dosya yok");
+            return;
+        }
+        final Map<String, Integer> cnt = new java.util.TreeMap<>();
+        for (File x : files) {
+            String c = typeFolder(extOf(x.getName()));
+            cnt.put(c, (cnt.containsKey(c) ? cnt.get(c) : 0) + 1);
+        }
+        StringBuilder msg = new StringBuilder(base.getName()).append(L.t(" içinde:")).append("\n\n");
+        for (Map.Entry<String, Integer> e : cnt.entrySet())
+            msg.append("📁 ").append(L.t(e.getKey())).append(": ").append(e.getValue()).append("\n");
+        new L.Builder(this).setTitle(files.size() + " " + L.t("dosya türüne göre ayrılacak"))
+                .setMessage(msg.toString())
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Ayır", (d, w) -> runOp("Klasörlere ayrılıyor", (pr, c) -> {
+                    int i = 0, moved = 0;
+                    for (File x : files) {
+                        if (c.isCancelled()) break;
+                        File dir = new File(base, typeFolder(extOf(x.getName())));
+                        if (!dir.isDirectory()) dir.mkdirs();
+                        if (x.renameTo(uniqueIn(dir, x.getName()))) moved++;
+                        pr.onProgress(++i, files.size());
+                    }
+                    return moved + " " + L.t("dosya klasörlere ayrıldı");
+                }, () -> {
+                    panes[active].selected.clear();
+                    reloadAll();
+                })).show();
+    }
+
+    private static final String DUP_DIR = "Kopyalar (silinebilir)";
+
+    private static String sha256Of(File f, DiskOps.Cancel c, long[] done, long total, Fat32Formatter.Progress pr)
+            throws IOException {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            InputStream in = new java.io.FileInputStream(f);
+            try {
+                byte[] b = new byte[1 << 20];
+                int k;
+                while ((k = in.read(b)) > 0) {
+                    if (c.isCancelled()) throw new DiskOps.CancelledException();
+                    md.update(b, 0, k);
+                    done[0] += k;
+                    pr.onProgress(done[0], total);
+                }
+            } finally {
+                in.close();
+            }
+            StringBuilder h = new StringBuilder();
+            for (byte v : md.digest()) h.append(String.format(Locale.ROOT, "%02x", v));
+            return h.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** Klasörde (alt klasörler dahil) içeriği birebir aynı olan dosyaları bulur. */
+    private void findDuplicates(final VNode v) {
+        final File root = v.fs.localFile(v);
+        if (root == null) return;
+        final List<List<File>> groups = new ArrayList<>();
+        runOp("Aynı dosyalar aranıyor", (pr, c) -> {
+            Map<Long, List<File>> bySize = new HashMap<>();
+            java.util.ArrayDeque<File> st = new java.util.ArrayDeque<>();
+            st.push(root);
+            while (!st.isEmpty()) {
+                if (c.isCancelled()) return null;
+                File[] k = st.pop().listFiles();
+                if (k == null) continue;
+                for (File x : k) {
+                    if (x.getName().startsWith(".")) continue;
+                    if (x.isDirectory()) {
+                        if (!x.getName().equals(DUP_DIR)) st.push(x);
+                    } else if (x.length() > 0) {
+                        List<File> l = bySize.get(x.length());
+                        if (l == null) bySize.put(x.length(), l = new ArrayList<>());
+                        l.add(x);
+                    }
+                }
+            }
+            long total = 0;
+            List<List<File>> cands = new ArrayList<>();
+            for (List<File> l : bySize.values()) {
+                if (l.size() < 2) continue;
+                cands.add(l);
+                total += l.get(0).length() * l.size();
+            }
+            status("Karşılaştırılıyor");
+            long[] done = {0};
+            for (List<File> l : cands) {
+                Map<String, List<File>> byHash = new HashMap<>();
+                for (File x : l) {
+                    String hh = sha256Of(x, c, done, total, pr);
+                    List<File> g = byHash.get(hh);
+                    if (g == null) byHash.put(hh, g = new ArrayList<>());
+                    g.add(x);
+                }
+                for (List<File> g : byHash.values()) {
+                    if (g.size() < 2) continue;
+                    Collections.sort(g, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+                    groups.add(g);
+                }
+            }
+            return null;
+        }, () -> showDuplicates(root, groups));
+    }
+
+    private void showDuplicates(final File root, final List<List<File>> groups) {
+        if (groups.isEmpty()) {
+            toast("Aynı dosya bulunamadı");
+            return;
+        }
+        Collections.sort(groups, (a, b) -> Long.compare(b.get(0).length() * (b.size() - 1),
+                a.get(0).length() * (a.size() - 1)));
+        int extra = 0;
+        long waste = 0;
+        for (List<File> g : groups) {
+            extra += g.size() - 1;
+            waste += g.get(0).length() * (g.size() - 1);
+        }
+        String rp = root.getAbsolutePath();
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < groups.size() && i < 40; i++) {
+            List<File> g = groups.get(i);
+            b.append("• ").append(g.get(0).getName()).append("  (").append(DiskOps.sizeText(g.get(0).length()))
+                    .append(" × ").append(g.size()).append(")\n");
+            for (int j = 0; j < g.size(); j++) {
+                String ap = g.get(j).getAbsolutePath();
+                b.append(j == 0 ? "   ✓ " : "   ✗ ").append(ap.startsWith(rp) ? ap.substring(rp.length()) : ap).append("\n");
+            }
+        }
+        if (groups.size() > 40) b.append("… +").append(groups.size() - 40).append("\n");
+        b.append("\n").append(L.t("✓ en eski olan kalır, ✗ kopyalar ayrılır."));
+        TextView t = label(b.toString(), 13, TEXT);
+        t.setTextIsSelectable(true);
+        t.setPadding(dp(20), dp(8), dp(20), dp(8));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(t);
+        final int fExtra = extra;
+        new L.Builder(this).setTitle(extra + " " + L.t("kopya bulundu") + " (" + DiskOps.sizeText(waste) + ")")
+                .setView(sv)
+                .setNegativeButton("Kapat", null)
+                .setPositiveButton("Kopyaları ayır", (d, w) -> runOp("Kopyalar ayrılıyor", (pr, c) -> {
+                    File dir = new File(root, DUP_DIR);
+                    dir.mkdirs();
+                    int i = 0, moved = 0;
+                    for (List<File> g : groups) {
+                        for (int j = 1; j < g.size(); j++) {
+                            if (c.isCancelled()) break;
+                            if (g.get(j).renameTo(uniqueIn(dir, g.get(j).getName()))) moved++;
+                            pr.onProgress(++i, fExtra);
+                        }
+                    }
+                    return moved + " " + L.t("kopya") + " \"" + DUP_DIR + "\" " + L.t("klasörüne taşındı; inceleyip silebilirsiniz");
+                }, this::reloadAll)).show();
+    }
+
+    /** Kalıba göre yeni ad: # → sıra no (## = 01…), * → eski ad; ardından bul/değiştir. */
+    private static String bulkName(VNode n, int i, String pat, String find, String repl) {
+        String base = n.name, ext = "";
+        int dot = n.name.lastIndexOf('.');
+        if (!n.dir && dot > 0) {
+            base = n.name.substring(0, dot);
+            ext = n.name.substring(dot);
+        }
+        StringBuilder out = new StringBuilder();
+        String pt = pat.isEmpty() ? "*" : pat;
+        for (int k = 0; k < pt.length(); ) {
+            char ch = pt.charAt(k);
+            if (ch == '#') {
+                int w2 = 0;
+                while (k < pt.length() && pt.charAt(k) == '#') {
+                    w2++;
+                    k++;
+                }
+                out.append(String.format(Locale.ROOT, "%0" + w2 + "d", i));
+            } else if (ch == '*') {
+                out.append(base);
+                k++;
+            } else {
+                out.append(ch);
+                k++;
+            }
+        }
+        String r = out.toString();
+        if (!find.isEmpty()) r = r.replace(find, repl);
+        return r.trim() + ext;
+    }
+
+    /** Çoklu seçimde ad değiştirme: kalıp + bul/değiştir, canlı önizlemeyle. */
     private void askBulkRename(final List<VNode> sel) {
         if (!sel.get(0).fs.writable()) {
             toast("Bu konum salt okunur");
             return;
         }
-        final EditText e = input("*_##", "Kalıp");
+        final EditText e = input("*", "Kalıp");
+        final EditText fnd = input("", "Bul");
+        final EditText rpl = input("", "Değiştir");
+        final EditText start = input("1", "Başlangıç no");
+        start.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        TextView help = label("# → sıra numarası (## = 01, 02…)\n* → eski ad (uzantısız)\nUzantılar korunur.", 13, MUTED);
+        TextView help = label(L.t("# → sıra numarası (## = 01, 02…)\n* → eski ad (uzantısız)\nUzantılar korunur."), 13, MUTED);
         help.setPadding(dp(20), dp(4), dp(20), 0);
+        final TextView prev = label("", 13, TEXT);
+        prev.setPadding(dp(20), dp(10), dp(20), dp(4));
         box.addView(padded(e));
         box.addView(help);
-        new L.Builder(this).setTitle(sel.size() + " öğeyi yeniden adlandır").setView(box)
+        LinearLayout row = new LinearLayout(this);
+        row.addView(padded(fnd), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(padded(rpl), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        box.addView(row);
+        box.addView(padded(start));
+        box.addView(prev);
+        final Runnable upd = () -> {
+            int st;
+            try {
+                st = Integer.parseInt(start.getText().toString().trim());
+            } catch (NumberFormatException ex) {
+                st = 1;
+            }
+            StringBuilder b = new StringBuilder(L.t("Önizleme:")).append("\n");
+            for (int i = 0; i < sel.size() && i < 4; i++) {
+                b.append(sel.get(i).name).append("  →  ")
+                        .append(bulkName(sel.get(i), st + i, e.getText().toString(), fnd.getText().toString(),
+                                rpl.getText().toString())).append("\n");
+            }
+            if (sel.size() > 4) b.append("…");
+            prev.setText(b.toString().trim());
+        };
+        android.text.TextWatcher tw = new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                upd.run();
+            }
+        };
+        e.addTextChangedListener(tw);
+        fnd.addTextChangedListener(tw);
+        rpl.addTextChangedListener(tw);
+        start.addTextChangedListener(tw);
+        upd.run();
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        new L.Builder(this).setTitle(sel.size() + " " + L.t("öğeyi yeniden adlandır")).setView(sv)
                 .setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Tamam", (d, w) -> {
-                    final String pat = e.getText().toString();
-                    if (pat.trim().isEmpty()) return;
+                    final String pat = e.getText().toString(), f = fnd.getText().toString(), r = rpl.getText().toString();
+                    int st0;
+                    try {
+                        st0 = Integer.parseInt(start.getText().toString().trim());
+                    } catch (NumberFormatException ex) {
+                        st0 = 1;
+                    }
+                    final int st = st0;
                     runOp("Yeniden adlandırılıyor", (pr, c) -> {
-                        int i = 1;
+                        int i = st, done = 0;
                         for (VNode n : sel) {
                             if (c.isCancelled()) break;
-                            String base = n.name, ext = "";
-                            int dot = n.name.lastIndexOf('.');
-                            if (!n.dir && dot > 0) {
-                                base = n.name.substring(0, dot);
-                                ext = n.name.substring(dot);
-                            }
-                            StringBuilder out = new StringBuilder();
-                            for (int k = 0; k < pat.length(); ) {
-                                char ch = pat.charAt(k);
-                                if (ch == '#') {
-                                    int w2 = 0;
-                                    while (k < pat.length() && pat.charAt(k) == '#') { w2++; k++; }
-                                    out.append(String.format(Locale.ROOT, "%0" + w2 + "d", i));
-                                } else if (ch == '*') {
-                                    out.append(base);
-                                    k++;
-                                } else {
-                                    out.append(ch);
-                                    k++;
-                                }
-                            }
-                            String nn = out.toString() + ext;
-                            if (!nn.equals(n.name)) n.fs.rename(n, nn);
+                            String nn = bulkName(n, i, pat, f, r);
+                            if (!nn.isEmpty() && !nn.equals(n.name)) n.fs.rename(n, nn);
                             i++;
+                            pr.onProgress(++done, sel.size());
                         }
-                        return null;
+                        return done + " " + L.t("öğe yeniden adlandırıldı");
                     }, () -> {
                         panes[active].selected.clear();
                         reloadAll();
@@ -4326,42 +4887,217 @@ public class ExplorerActivity extends Activity {
     }
 
     private void checksum(final VNode n) {
-        final String[] res = new String[1];
-        runOp("Sağlama toplamı", (pr, c) -> {
-            java.security.MessageDigest md5, sha1, sha256;
-            try {
-                md5 = java.security.MessageDigest.getInstance("MD5");
-                sha1 = java.security.MessageDigest.getInstance("SHA-1");
-                sha256 = java.security.MessageDigest.getInstance("SHA-256");
-            } catch (java.security.NoSuchAlgorithmException ex) {
-                throw new IOException(ex.getMessage());
-            }
+        List<VNode> one = new ArrayList<>();
+        one.add(n);
+        hashFiles(one);
+    }
+
+    private static final String[] HASH_ALGOS = {"MD5", "SHA-1", "SHA-256", "SHA-512", "CRC32"};
+
+    /** Seçili dosyaların MD5 / SHA-1 / SHA-256 / SHA-512 / CRC32 değerleri; tek geçişte hesaplanır. */
+    private void hashFiles(final List<VNode> sel) {
+        final List<VNode> files = new ArrayList<>();
+        long tot = 0;
+        for (VNode v : sel) if (!v.dir) {
+            files.add(v);
+            tot += Math.max(0, v.size);
+        }
+        if (files.isEmpty()) {
+            toast("Klasörün hash'i alınamaz, dosya seç");
+            return;
+        }
+        final long total = tot;
+        final List<String[]> out = new ArrayList<>();
+        runOp("Hash hesaplanıyor", (pr, c) -> {
             long done = 0;
-            try (InputStream in = n.fs.open(n)) {
-                byte[] buf = new byte[1 << 16];
-                int r;
-                while ((r = in.read(buf)) > 0) {
-                    if (c.isCancelled()) return null;
-                    md5.update(buf, 0, r);
-                    sha1.update(buf, 0, r);
-                    sha256.update(buf, 0, r);
-                    done += r;
-                    if (n.size > 0) pr.onProgress(done, n.size);
+            for (VNode n : files) {
+                java.security.MessageDigest[] md = new java.security.MessageDigest[4];
+                try {
+                    for (int i = 0; i < 4; i++) md[i] = java.security.MessageDigest.getInstance(HASH_ALGOS[i]);
+                } catch (java.security.NoSuchAlgorithmException ex) {
+                    throw new IOException(ex.getMessage());
                 }
+                java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+                status(n.name);
+                try (InputStream in = n.fs.open(n)) {
+                    byte[] buf = new byte[1 << 18];
+                    int r;
+                    while ((r = in.read(buf)) > 0) {
+                        if (c.isCancelled()) return null;
+                        for (java.security.MessageDigest m : md) m.update(buf, 0, r);
+                        crc.update(buf, 0, r);
+                        done += r;
+                        if (total > 0) pr.onProgress(done, total);
+                    }
+                }
+                out.add(new String[]{n.name, hex(md[0].digest()), hex(md[1].digest()), hex(md[2].digest()),
+                        hex(md[3].digest()), String.format(Locale.ROOT, "%08x", crc.getValue())});
             }
-            res[0] = "MD5:\n" + hex(md5.digest()) + "\n\nSHA-1:\n" + hex(sha1.digest())
-                    + "\n\nSHA-256:\n" + hex(sha256.digest());
             return null;
         }, () -> {
-            if (res[0] == null) return;
-            new L.Builder(this).setTitle(n.name).setMessage(res[0])
-                    .setNeutralButton("Kopyala", (d, w) -> {
-                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
-                                getSystemService(CLIPBOARD_SERVICE);
-                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("checksum", res[0]));
-                    })
-                    .setPositiveButton("Tamam", null).show();
+            if (out.size() == files.size()) showHashes(files, out);
         });
+    }
+
+    /** Pano ya da yanındaki .sha256/.md5 dosyasındaki değerle karşılaştırma için beklenen hash. */
+    private String expectedHashFor(VNode n) {
+        File f = n.fs.localFile(n);
+        if (f == null || f.getParentFile() == null) return null;
+        String[] exts = {".sha256", ".sha256sum", ".md5", ".sha1", ".sha512"};
+        for (String e : exts) {
+            File side = new File(f.getParentFile(), f.getName() + e);
+            if (!side.isFile() || side.length() > 4096) continue;
+            try (InputStream in = new java.io.FileInputStream(side)) {
+                byte[] b = new byte[(int) side.length()];
+                int k = in.read(b);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("[0-9a-fA-F]{32,128}")
+                        .matcher(new String(b, 0, Math.max(0, k), "UTF-8"));
+                if (m.find()) return m.group().toLowerCase(Locale.ROOT);
+            } catch (IOException ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static String matchAlgo(String[] h, String want) {
+        if (want == null) return null;
+        for (int i = 1; i < h.length; i++) if (h[i].equalsIgnoreCase(want)) return HASH_ALGOS[i - 1];
+        return null;
+    }
+
+    private void showHashes(final List<VNode> files, final List<String[]> res) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(6), dp(20), dp(6));
+        final StringBuilder all = new StringBuilder();
+        // Panodaki değer (indirme sayfasından kopyalanmış hash) varsa otomatik karşılaştır
+        String clip = null;
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence t = cm.getPrimaryClip().getItemAt(0).getText();
+                if (t != null) {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("[0-9a-fA-F]{8,128}").matcher(t);
+                    if (m.find()) clip = m.group().toLowerCase(Locale.ROOT);
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
+        final java.util.List<TextView> marks = new ArrayList<>();
+        for (int f = 0; f < res.size(); f++) {
+            final String[] h = res.get(f);
+            if (res.size() > 1) {
+                TextView nm = label(h[0], 16, TEXT);
+                nm.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                nm.setPadding(0, dp(f == 0 ? 4 : 16), 0, dp(2));
+                box.addView(nm);
+            }
+            String side = expectedHashFor(files.get(f));
+            String sideAlgo = matchAlgo(h, side);
+            if (side != null) {
+                TextView v = label(sideAlgo != null ? "✓ " + L.t("Yanındaki hash dosyasıyla eşleşiyor") + " (" + sideAlgo + ")"
+                        : "✗ " + L.t("Yanındaki hash dosyasıyla EŞLEŞMİYOR — dosya bozuk olabilir"), 14,
+                        sideAlgo != null ? 0xFF4CAF50 : 0xFFFF6B6B);
+                v.setPadding(0, dp(4), 0, dp(4));
+                box.addView(v);
+            }
+            all.append(h[0]).append('\n');
+            for (int i = 0; i < HASH_ALGOS.length; i++) {
+                final String algo = HASH_ALGOS[i], val = h[i + 1];
+                all.append(algo).append(": ").append(val).append('\n');
+                TextView a = label(algo + (val.equalsIgnoreCase(clip == null ? "" : clip) ? "   ✓ " + L.t("panodakiyle eşleşiyor") : ""),
+                        12, val.equalsIgnoreCase(clip == null ? "" : clip) ? 0xFF4CAF50 : MUTED);
+                a.setPadding(0, dp(8), 0, 0);
+                box.addView(a);
+                TextView t = label(val, 14, TEXT);
+                t.setTypeface(android.graphics.Typeface.MONOSPACE);
+                t.setTextIsSelectable(true);
+                t.setOnClickListener(v -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(algo, val));
+                    toast(algo + " " + L.t("kopyalandı"));
+                });
+                box.addView(t);
+            }
+            all.append('\n');
+        }
+        if (res.size() == 2) {
+            boolean same = res.get(0)[3].equals(res.get(1)[3]);
+            TextView v = label(same ? "✓ " + L.t("İki dosyanın içeriği birebir aynı") : "✗ " + L.t("İki dosyanın içeriği farklı"),
+                    15, same ? 0xFF4CAF50 : 0xFFFF6B6B);
+            v.setPadding(0, dp(14), 0, 0);
+            box.addView(v);
+        }
+        // Karşılaştırma kutusu
+        TextView ch = label(L.t("Karşılaştır: beklenen hash'i yapıştır"), 13, MUTED);
+        ch.setPadding(0, dp(16), 0, dp(4));
+        box.addView(ch);
+        final EditText cmp = new EditText(this);
+        cmp.setSingleLine(true);
+        cmp.setTextSize(13 * Theme.SCALE);
+        cmp.setTypeface(android.graphics.Typeface.MONOSPACE);
+        cmp.setTextColor(TEXT);
+        cmp.setHint("…");
+        box.addView(cmp);
+        final TextView verdict = label("", 15, TEXT);
+        box.addView(verdict);
+        cmp.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                String w = e.toString().trim().replace(" ", "").toLowerCase(Locale.ROOT);
+                if (w.isEmpty()) {
+                    verdict.setText("");
+                    return;
+                }
+                for (String[] h : res) {
+                    String a = matchAlgo(h, w);
+                    if (a != null) {
+                        verdict.setText("✓ " + L.t("Eşleşiyor") + ": " + (res.size() > 1 ? h[0] + " • " : "") + a);
+                        verdict.setTextColor(0xFF4CAF50);
+                        return;
+                    }
+                }
+                verdict.setText("✗ " + L.t("Eşleşmiyor"));
+                verdict.setTextColor(0xFFFF6B6B);
+            }
+        });
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        L.Builder b = new L.Builder(this);
+        b.setTitle(res.size() == 1 ? res.get(0)[0] : res.size() + " " + L.t("dosyanın hash'i"))
+                .setView(sv)
+                .setNegativeButton("Hepsini kopyala", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("hash", all.toString().trim()));
+                    toast("Kopyalandı");
+                })
+                .setPositiveButton("Kapat", null);
+        final File f0 = files.get(0).fs.localFile(files.get(0));
+        if (f0 != null && files.get(0).fs.writable()) {
+            b.setNeutralButton(".sha256 kaydet", (d, w) -> {
+                int ok = 0;
+                for (int i = 0; i < files.size(); i++) {
+                    File f = files.get(i).fs.localFile(files.get(i));
+                    if (f == null) continue;
+                    try (java.io.FileOutputStream os = new java.io.FileOutputStream(new File(f.getParentFile(), f.getName() + ".sha256"))) {
+                        os.write((res.get(i)[3] + "  " + f.getName() + "\n").getBytes("UTF-8"));
+                        ok++;
+                    } catch (IOException ignored) {
+                    }
+                }
+                toast(ok + " " + L.t(".sha256 dosyası kaydedildi"));
+                reloadAll();
+            });
+        }
+        b.show();
     }
 
     private static String hex(byte[] b) {
@@ -4415,7 +5151,7 @@ public class ExplorerActivity extends Activity {
             AlertDialog.Builder b = new L.Builder(this).setTitle("Özellikler").setMessage(sb)
                     .setPositiveButton("Tamam", null);
             if (nodes.size() == 1 && !nodes.get(0).dir) {
-                b.setNeutralButton("Sağlama toplamı", (d, w) -> checksum(nodes.get(0)));
+                b.setNeutralButton("Hash", (d, w) -> checksum(nodes.get(0)));
             }
             b.show();
         });
@@ -4803,24 +5539,89 @@ public class ExplorerActivity extends Activity {
         return out;
     }
 
+    /** X-plore tarzı sıralama penceresi: seçim anında uygulanır, pencere açık kalır. */
     private void askSort() {
-        final String[] keys = {"name", "size", "date", "type"};
-        String[] names = {"Ada göre", "Boyuta göre", "Tarihe göre", "Türe göre"};
-        String cur = prefs.getString("sort", "name");
-        int sel = 0;
-        for (int i = 0; i < keys.length; i++) if (keys[i].equals(cur)) sel = i;
-        final boolean desc = prefs.getBoolean("desc", false);
-        new L.Builder(this).setTitle("Sıralama")
-                .setSingleChoiceItems(names, sel, (d, w) -> {
-                    prefs.edit().putString("sort", keys[w]).apply();
-                    d.dismiss();
-                    reloadAll();
-                })
-                .setNeutralButton(desc ? "Artan sırala" : "Azalan sırala", (d, w) -> {
-                    prefs.edit().putBoolean("desc", !desc).apply();
-                    reloadAll();
-                })
-                .show();
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final List<Runnable> sync = new ArrayList<>();
+        sortHeader(box, "Sıralama");
+        String[][] main = {{"name", "İsim"}, {"size", "Boyut"}, {"type", "Uzantı"}, {"date", "Tarih"}};
+        for (String[] o : main) sortRadio(box, sync, "sort", "name", o[0], o[1]);
+        sortLine(box);
+        sortCheck(box, sync, "desc", false, "Tersine çevir");
+        sortHeader(box, "Medya sıralama");
+        String[][] med = {{"def", "Varsayılan"}, {"old", "Zamana göre (önce eski)"}, {"new", "Zamana göre (önce yeni)"}};
+        for (String[] o : med) sortRadio(box, sync, "mediaSort", "def", o[0], o[1]);
+        sortHeader(box, "Müzik");
+        sortCheck(box, sync, "musicMeta", false, "Müziği üst veriye göre sırala");
+        sortHeader(box, "Klasörlere göre sıralama");
+        String[][] dir = {{"name", "İsim"}, {"old", "Zamana göre (önce eski)"}, {"new", "Zamana göre (önce yeni)"}};
+        for (String[] o : dir) sortRadio(box, sync, "dirSort", "name", o[0], o[1]);
+        sortLine(box);
+        sortCheck(box, sync, "foldersFirst", true, "Klasörler önce");
+        for (Runnable r : sync) r.run();
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        new L.Builder(this).setView(sv).setPositiveButton("Kapat", null).show();
+    }
+
+    private void sortHeader(LinearLayout box, String t) {
+        TextView h = label(L.t(t), 15, MUTED);
+        h.setPadding(dp(20), dp(10), dp(20), dp(10));
+        h.setBackgroundColor(Theme.alpha(Theme.TXT, 0x10));
+        box.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void sortLine(LinearLayout box) {
+        View v = new View(this);
+        v.setBackgroundColor(Theme.alpha(Theme.TXT, 0x22));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        lp.leftMargin = lp.rightMargin = dp(16);
+        box.addView(v, lp);
+    }
+
+    /** Solda yazı, sağda işaret; işaret TextView'ını döndürür. */
+    private TextView sortRow(LinearLayout box, String text, View.OnClickListener click) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(20), dp(6), dp(20), dp(6));
+        row.setOnClickListener(click);
+        TypedValue tv = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true))
+            row.setBackgroundResource(tv.resourceId);
+        TextView t = label(L.t(text), 18, TEXT);
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView m = label("", 24, MUTED);
+        m.setGravity(Gravity.CENTER);
+        row.addView(m, new LinearLayout.LayoutParams(dp(36), ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return m;
+    }
+
+    private void setMark(TextView m, boolean on, boolean radio) {
+        m.setText(radio ? (on ? "◉" : "○") : (on ? "☑" : "☐"));
+        m.setTextColor(on ? ACCENT : MUTED);
+    }
+
+    private void sortRadio(LinearLayout box, List<Runnable> sync, final String key, final String def,
+                           final String val, String text) {
+        final TextView t = sortRow(box, text, v -> {
+            prefs.edit().putString(key, val).apply();
+            for (Runnable x : sync) x.run();
+            reloadAll();
+        });
+        sync.add(() -> setMark(t, val.equals(prefs.getString(key, def)), true));
+    }
+
+    private void sortCheck(LinearLayout box, List<Runnable> sync, final String key, final boolean def, String text) {
+        final TextView t = sortRow(box, text, v -> {
+            prefs.edit().putBoolean(key, !prefs.getBoolean(key, def)).apply();
+            for (Runnable x : sync) x.run();
+            reloadAll();
+        });
+        sync.add(() -> setMark(t, prefs.getBoolean(key, def), false));
     }
 
     private float fontScale() {
@@ -4929,6 +5730,21 @@ public class ExplorerActivity extends Activity {
         look.setPadding(dp(10), dp(12), dp(10), dp(12));
         look.setBackground(round(Theme.alpha(Theme.ACCENT, 0x22), Theme.ACCENT, dp(1), dp(12)));
         col.addView(look, 0);
+        final TextView kopru = label(L.t("Claude Köprüsü") + "\n" + L.t("Telefonda Claude'un komutlarını uygular") + "   ›", 15, TEXT);
+        kopru.setCompoundDrawablePadding(dp(14));
+        android.graphics.drawable.Drawable kic = getDrawable(R.drawable.ic_cloud);
+        if (kic != null) {
+            kic = kic.mutate();
+            kic.setBounds(0, 0, dp(26), dp(26));
+            kic.setTint(Theme.ACCENT);
+            kopru.setCompoundDrawables(kic, null, null, null);
+        }
+        kopru.setGravity(Gravity.CENTER_VERTICAL);
+        kopru.setPadding(dp(10), dp(12), dp(10), dp(12));
+        kopru.setBackground(round(Theme.alpha(Theme.ACCENT, 0x22), Theme.ACCENT, dp(1), dp(12)));
+        LinearLayout.LayoutParams kopruLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        kopruLp.topMargin = dp(10);
+        col.addView(kopru, 1, kopruLp);
         final android.widget.Switch[] sw = new android.widget.Switch[toggles.length];
         for (int i = 0; i < toggles.length; i++) {
             sw[i] = new android.widget.Switch(this);
@@ -4943,6 +5759,10 @@ public class ExplorerActivity extends Activity {
         look.setOnClickListener(v -> {
             if (settingsDlg[0] != null) settingsDlg[0].dismiss();
             startActivity(new Intent(this, AppearanceActivity.class));
+        });
+        kopru.setOnClickListener(v -> {
+            if (settingsDlg[0] != null) settingsDlg[0].dismiss();
+            startActivity(new Intent(this, KopruActivity.class));
         });
         settingsDlg[0] = new L.Builder(this).setTitle("Ayarlar").setView(sv)
                 .setPositiveButton("Kaydet", (d, w) -> {

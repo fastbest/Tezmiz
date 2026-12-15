@@ -455,10 +455,7 @@ public class FilesActivity extends Activity {
 
     private void pickImport() {
         if (busy || volume == null) return;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        Intent intent = ExplorerActivity.picker(this, "Karta eklenecek dosyaları seçin", true);
         try {
             startActivityForResult(intent, REQ_IMPORT);
         } catch (RuntimeException e) {
@@ -524,9 +521,7 @@ public class FilesActivity extends Activity {
 
     private void pickArchive() {
         if (busy || volume == null) return;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
+        Intent intent = ExplorerActivity.picker(this, "Arşiv dosyası seçin", false);
         try {
             startActivityForResult(intent, REQ_ARCHIVE);
         } catch (RuntimeException e) {
