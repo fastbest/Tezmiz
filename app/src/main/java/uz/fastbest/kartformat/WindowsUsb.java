@@ -141,8 +141,22 @@ public final class WindowsUsb {
         }
 
         String want = o.label != null && !o.label.trim().isEmpty() ? o.label : info.label;
-        String label;
+        String label = writeTree(dev, root, o, want, p, c);
         boolean bios = false;
+        if (!o.exfat && !o.gpt && BootCode.windowsBios() && root.child("bootmgr") != null) {
+            BootCode.install(dev, false);
+            bios = true;
+        }
+
+        int checked = -1;
+        if (o.verify) checked = verify(dev, root, p, c);
+        return message(info, o, label, bios, checked, wroteUnattend, user);
+    }
+
+    /** Kartı bölümleyip ağacı yazar; kullanılan etiketi döndürür. */
+    static String writeTree(BlockDevice dev, Fat32Builder.Node root, Options o, String want,
+                            Fat32Formatter.Progress p, DiskOps.Cancel c) throws IOException {
+        String label;
         if (o.exfat) {
             label = exfatLabel(want);
             if (label.isEmpty()) label = "WINDOWS";
@@ -165,15 +179,12 @@ public final class WindowsUsb {
             label = Fat32Formatter.cleanLabel(want);
             if (label.isEmpty()) label = "WINDOWS";
             DiskFormatter.layout(dev, o.gpt, 0x0C, label, new Fat32Builder(root, label, c), p);
-            if (!o.gpt && BootCode.windowsBios() && root.child("bootmgr") != null) {
-                BootCode.install(dev, false);
-                bios = true;
-            }
         }
+        return label;
+    }
 
-        int checked = -1;
-        if (o.verify) checked = verify(dev, root, p, c);
-
+    private static String message(Info info, Options o, String label, boolean bios, int checked,
+                                  boolean wroteUnattend, boolean user) {
         StringBuilder sb = new StringBuilder("Tamamlandı. Windows kurulum kartı hazır.\n\n");
         sb.append("Dosya sistemi: ").append(o.exfat ? "exFAT + UEFI:NTFS açılış bölümü" : "FAT32")
                 .append(" • ").append(o.gpt ? "GPT" : "MBR").append(" • etiket ").append(label).append('\n');

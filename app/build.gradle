@@ -5,6 +5,7 @@ plugins {
 android {
     testOptions {
         unitTests.returnDefaultValues = true
+        unitTests.all { maxHeapSize = "2g" }
     }
     namespace 'uz.fastbest.kartformat'
     compileSdk 34
