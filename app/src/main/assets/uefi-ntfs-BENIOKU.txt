@@ -1,0 +1,10 @@
+uefi-ntfs.img — Rufus projesindeki UEFI:NTFS açılış bölümü (1 MB FAT12 imajı), değiştirilmeden kullanılır.
+Kaynak: https://github.com/pbatard/rufus/blob/067e3d382aac96a122e6d7890faea751a982d010/res/uefi/uefi-ntfs.img
+SHA-256: 72683fa1250eeea772d3399277b434d4e55ba8dd0dc926e52d817e701fc2eb9e
+
+İçerik ve lisanslar:
+- UEFI:NTFS önyükleyicisi (GPLv2+) — kaynak: https://github.com/pbatard/uefi-ntfs
+- ntfs-3g tabanlı NTFS UEFI sürücüleri (GPLv2) — kaynak: https://github.com/pbatard/ntfs-3g
+- EfiFs exFAT UEFI sürücüleri (GPLv3) — kaynak: https://github.com/pbatard/efifs
+Bu dosya uygulamadan ayrı bir veri dosyası olarak dağıtılır; kaynak kodları yukarıdaki adreslerdedir.
+Not: exFAT sürücüsü Secure Boot imzalı değildir; exFAT ile hazırlanan kart için Güvenli Önyükleme kapatılmalıdır.

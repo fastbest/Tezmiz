@@ -67,6 +67,29 @@ public final class DiskFormatter {
             (byte) 0x99, (byte) 0xC7
     };
 
+    /** EFI sistem bölümü (UEFI:NTFS açılış bölümü için). */
+    private static final byte[] ESP_GUID = {
+            0x28, 0x73, 0x2A, (byte) 0xC1, 0x1F, (byte) 0xF8, (byte) 0xD2, 0x11,
+            (byte) 0xBA, 0x4B, 0x00, (byte) 0xA0, (byte) 0xC9, 0x3E, (byte) 0xC9, 0x3B
+    };
+
+    /**
+     * İki bölüm: kartın neredeyse tamamı ana bölüm, sonunda küçük bir EFI bölümü
+     * (Rufus'taki gibi exFAT/NTFS + UEFI:NTFS düzeni).
+     */
+    static void layoutWithTail(BlockDevice dev, boolean gpt, int mainType, String name, VolumeWriter main,
+                               VolumeWriter tail, long tailSectors, String tailName,
+                               Fat32Formatter.Progress progress) throws IOException {
+        long total = dev.blockCount();
+        long limit = gpt ? total - 1 - GPT_ARRAY_SECTORS : total;
+        long mainSize = (limit - PART_START - tailSectors) / PART_START * PART_START;
+        if (mainSize <= 0) throw new IOException("Kart çok küçük");
+        List<Spec> specs = new ArrayList<>();
+        specs.add(new Spec(main, mainSize, mainType, BASIC_DATA_GUID, name));
+        specs.add(new Spec(tail, tailSectors, 0xEF, ESP_GUID, tailName));
+        layout(dev, gpt, specs, progress);
+    }
+
     /** Birden çok aşamalı işlemin toplam ilerlemesini tutar. */
     static final class Tracker {
         private final Fat32Formatter.Progress progress;

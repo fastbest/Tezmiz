@@ -293,7 +293,7 @@ public class MainActivity extends Activity {
         Button info = tool(R.drawable.ic_t_info, "Kart bilgisi");
         Button parts = tool(R.drawable.ic_tool_parts, "Bölüm sihirbazı");
         Button ps2 = tool(R.drawable.ic_tool_game, "PS2 oyunu ekle");
-        Button windows = tool(R.drawable.ic_tool_setup, "Windows kurulum kartı (ISO)");
+        Button windows = tool(R.drawable.ic_tool_setup, "ISO yaz (Windows / Linux)");
         Button files = tool(R.drawable.ic_folder, "Dosyalar");
         Button[] order = {format, image, backup, wipe, bench, fake, info, parts, ps2, windows, files};
         for (int i = 0; i < order.length; i += 2) {
@@ -1054,7 +1054,7 @@ public class MainActivity extends Activity {
 
     private void pickIso() {
         if (storage == null || busy) return;
-        Intent intent = ExplorerActivity.picker(this, "Windows ISO dosyası seçin", false, "iso");
+        Intent intent = ExplorerActivity.picker(this, "ISO dosyası seçin", false, "iso");
         try {
             startActivityForResult(intent, REQ_OPEN_ISO);
         } catch (RuntimeException e) {
@@ -1091,6 +1091,13 @@ public class MainActivity extends Activity {
                 }
                 if (fError != null) {
                     result.setText(L.t("Hata: " + fError));
+                    // Windows ISO'su değilse (Linux, Hiren's vb.) birebir yazmayı öner
+                    new L.Builder(this)
+                            .setTitle("Windows kurulum ISO'su değil")
+                            .setMessage(L.t(fError) + "\n\n" + L.t("Linux ve hibrit ISO'lar DD (birebir imaj) kipiyle yazılır."))
+                            .setNegativeButton("Vazgeç", null)
+                            .setPositiveButton("DD ile yaz", (d, w) -> inspectImage(uri))
+                            .show();
                     return;
                 }
                 result.setText(L.t(""));
@@ -1099,79 +1106,224 @@ public class MainActivity extends Activity {
         });
     }
 
+    private static final int[] EXFAT_CLUSTERS = {0, 32768, 65536, 131072};
+    private static final String[] EXFAT_CLUSTER_NAMES = {"Otomatik", "32 KB", "64 KB", "128 KB"};
+
+    /** Rufus tarzı ayrıntılı ISO yazma ekranı. */
     private void askWindowsOptions(final Uri uri, final WindowsUsb.Info info) {
         if (storage == null || busy || isFinishing()) return;
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        final float dens = getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * dens);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, 0);
+        final long cardBytes = storage.blockCount() * storage.blockSize();
 
-        StringBuilder about = new StringBuilder();
-        about.append("ISO: ").append(info.label == null ? "Windows" : info.label)
-                .append(" (").append(info.arch).append(")\n")
-                .append("Dosyalar: ").append(DiskOps.sizeText(info.contentBytes))
-                .append("\nKart: ").append(cardSize());
-        if (info.split) {
-            about.append("\n\ninstall.wim 4 GB'tan büyük; ").append(info.parts)
-                    .append(" parçaya bölünecek.");
-        }
-        about.append(BootCode.windowsBios()
-                ? "\n\nGPT seçilirse kart yalnızca UEFI ile, MBR seçilirse eski BIOS'lu "
-                        + "bilgisayarlarda da açılır."
-                : "\n\nKart yalnızca UEFI ile açılır (2012 sonrası bilgisayarların çoğu).");
-        TextView text = new TextView(this);
-        text.setText(about);
-        box.addView(text);
+        TextView about = new TextView(this);
+        about.setText(L.t("Aygıt: ") + cardSize() + "\n"
+                + "ISO: " + (info.label == null ? "Windows" : info.label) + " (" + info.arch + ")  •  "
+                + DiskOps.sizeText(info.contentBytes) + "\n"
+                + "install." + (info.installBytes > Fat32Builder.MAX_FILE ? "wim " : "wim/esd ")
+                + DiskOps.sizeText(info.installBytes));
+        box.addView(about);
 
-        final CheckBox bypass = new CheckBox(this);
-        bypass.setText(L.t("Windows 11 denetimlerini atla (TPM, Güvenli Önyükleme, RAM)"));
-        bypass.setChecked(true);
-        final CheckBox local = new CheckBox(this);
-        local.setText(L.t("Microsoft hesabı zorunluluğunu atla (yerel hesap)"));
-        if (!info.hasUnattend) {
-            box.addView(bypass);
-            box.addView(local);
-        }
+        box.addView(caption("Yazma kipi"));
+        final RadioGroup modeGroup = new RadioGroup(this);
+        final RadioButton modeWin = radio("Windows kurulum kartı (önerilen)");
+        final RadioButton modeDd = radio("DD — birebir imaj (Linux ve hibrit ISO'lar için)");
+        modeGroup.addView(modeWin);
+        modeGroup.addView(modeDd);
+        modeGroup.check(modeWin.getId());
+        box.addView(modeGroup);
 
-        box.addView(caption("Bölüm tablosu"));
+        final LinearLayout win = new LinearLayout(this);
+        win.setOrientation(LinearLayout.VERTICAL);
+        box.addView(win);
+
+        win.addView(caption("Bölüm tablosu"));
         final RadioGroup tableGroup = new RadioGroup(this);
-        final RadioButton gpt = radio("GPT (yalnızca UEFI)");
-        final RadioButton mbr = radio(BootCode.windowsBios()
-                ? "MBR (UEFI + eski BIOS; eski bilgisayarlar için)" : "MBR (açılmazsa bunu deneyin)");
+        tableGroup.setOrientation(RadioGroup.HORIZONTAL);
+        final RadioButton gpt = radio("GPT");
+        final RadioButton mbr = radio("MBR");
         tableGroup.addView(gpt);
         tableGroup.addView(mbr);
         tableGroup.check(gpt.getId());
-        box.addView(tableGroup);
+        win.addView(tableGroup);
+
+        win.addView(caption("Hedef sistem"));
+        final TextView target = new TextView(this);
+        win.addView(target);
+
+        win.addView(caption("Dosya sistemi"));
+        final RadioGroup fsGroup = new RadioGroup(this);
+        fsGroup.setOrientation(RadioGroup.HORIZONTAL);
+        final RadioButton fat = radio("FAT32");
+        final RadioButton exf = radio("exFAT");
+        final RadioButton ntf = radio("NTFS");
+        ntf.setEnabled(false);
+        fsGroup.addView(fat);
+        fsGroup.addView(exf);
+        fsGroup.addView(ntf);
+        fsGroup.check(info.tooBigForFat != null ? exf.getId() : fat.getId());
+        win.addView(fsGroup);
+
+        win.addView(caption("Küme boyutu (exFAT)"));
+        final Spinner cluster = spinner(EXFAT_CLUSTER_NAMES, 0);
+        win.addView(cluster);
+
+        win.addView(caption("Birim etiketi"));
+        final EditText label = new EditText(this);
+        label.setSingleLine(true);
+        label.setText(info.label == null ? "WINDOWS" : info.label);
+        win.addView(label);
+
+        final TextView note = new TextView(this);
+        note.setPadding(0, (int) (10 * dens), 0, 0);
+        note.setTextColor(0xFFE0A030);
+        win.addView(note);
+
+        final CheckBox bypass = new CheckBox(this);
+        bypass.setText(L.t("TPM, Güvenli Önyükleme ve 4 GB RAM şartını kaldır"));
+        bypass.setChecked(true);
+        final CheckBox local = new CheckBox(this);
+        local.setText(L.t("İnternetsiz yerel hesapla kur (Microsoft hesabı isteme)"));
+        local.setChecked(true);
+        final CheckBox privacy = new CheckBox(this);
+        privacy.setText(L.t("Veri toplama ve gizlilik sorularını atla"));
+        final CheckBox userBox = new CheckBox(this);
+        userBox.setText(L.t("Kullanıcı adını önceden yaz"));
+        final EditText userName = new EditText(this);
+        userName.setSingleLine(true);
+        userName.setHint(L.t("Kullanıcı adı"));
+        userName.setVisibility(View.GONE);
+        userBox.setOnCheckedChangeListener((b, on) -> userName.setVisibility(on ? View.VISIBLE : View.GONE));
+        if (!info.hasUnattend) {
+            win.addView(caption("Windows seçenekleri"));
+            win.addView(bypass);
+            win.addView(local);
+            win.addView(privacy);
+            win.addView(userBox);
+            win.addView(userName);
+        } else {
+            win.addView(caption("ISO'da zaten autounattend.xml var; Windows seçenekleri kullanılamaz."));
+        }
+
+        win.addView(caption("Gelişmiş"));
+        final CheckBox verify = new CheckBox(this);
+        verify.setText(L.t("Yazdıktan sonra doğrula (SHA-256)"));
+        verify.setChecked(true);
+        final CheckBox badBlocks = new CheckBox(this);
+        badBlocks.setText(L.t("Önce sahte/bozuk kart kontrolü yap"));
+        final CheckBox legacy = new CheckBox(this);
+        legacy.setText(L.t("Eski BIOS (Legacy) desteği — yakında"));
+        legacy.setEnabled(BootCode.windowsBios());
+        win.addView(verify);
+        win.addView(badBlocks);
+        win.addView(legacy);
+
+        win.addView(caption("Kartın düzeni"));
+        final TextView layoutView = new TextView(this);
+        layoutView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        win.addView(layoutView);
+
+        final Runnable update = () -> {
+            boolean ex = exf.isChecked();
+            boolean g = gpt.isChecked();
+            cluster.setEnabled(ex);
+            target.setText(ex ? L.t("UEFI (UEFI:NTFS ile; Güvenli Önyükleme kapalı olmalı)")
+                    : g ? L.t("UEFI") : L.t("UEFI (MBR; eski bilgisayarlarda açılmazsa deneyin)"));
+            StringBuilder n = new StringBuilder();
+            if (!ex && info.tooBigForFat != null) {
+                n.append("⚠ ").append(info.tooBigForFat).append(L.t(" 4 GB'tan büyük ve bölünemiyor: exFAT seçin."));
+            } else if (!ex && info.split) {
+                n.append("ℹ ").append(L.t("FAT32: install.wim ")).append(info.parts)
+                        .append(L.t(" parçaya bölünecek. Tek parça için exFAT seçin."));
+            } else if (ex) {
+                n.append("ℹ ").append(L.t("exFAT: dosyalar bölünmez. Karta 1 MB'lık UEFI:NTFS açılış bölümü eklenir. "
+                        + "exFAT sürücüsü imzasız olduğu için bilgisayarda Güvenli Önyükleme (Secure Boot) kapalı olmalı."));
+            } else {
+                n.append("ℹ ").append(L.t("FAT32: her UEFI bilgisayar doğrudan açar (en uyumlu)."));
+            }
+            note.setText(n);
+            long main = cardBytes - (ex ? 2 : 1) * 1024 * 1024;
+            layoutView.setText(ex
+                    ? "[" + (g ? "GPT" : "MBR") + "] exFAT · Windows · " + DiskOps.sizeText(main) + "\n        + FAT · UEFI:NTFS · 1 MB"
+                    : "[" + (g ? "GPT" : "MBR") + "] FAT32 · Windows · " + DiskOps.sizeText(main));
+        };
+        modeGroup.setOnCheckedChangeListener((gr, id) -> win.setVisibility(modeWin.isChecked() ? View.VISIBLE : View.GONE));
+        tableGroup.setOnCheckedChangeListener((gr, id) -> update.run());
+        fsGroup.setOnCheckedChangeListener((gr, id) -> update.run());
+        update.run();
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(box);
 
         new L.Builder(this)
-                .setTitle("Windows kurulum kartı")
+                .setTitle("ISO yaz")
                 .setView(scroll)
                 .setNegativeButton("Vazgeç", null)
-                .setPositiveButton("Devam", (d, w) -> confirmWindows(uri, info, gpt.isChecked(),
-                        !info.hasUnattend && bypass.isChecked(),
-                        !info.hasUnattend && local.isChecked()))
+                .setPositiveButton("Devam", (d, w) -> {
+                    if (modeDd.isChecked()) {
+                        inspectImage(uri);
+                        return;
+                    }
+                    WindowsUsb.Options o = new WindowsUsb.Options();
+                    o.gpt = gpt.isChecked();
+                    o.exfat = exf.isChecked();
+                    o.clusterBytes = EXFAT_CLUSTERS[cluster.getSelectedItemPosition()];
+                    o.label = label.getText().toString();
+                    boolean opts = !info.hasUnattend;
+                    o.bypassChecks = opts && bypass.isChecked();
+                    o.localAccount = opts && local.isChecked();
+                    o.skipPrivacy = opts && privacy.isChecked();
+                    o.userName = opts && userBox.isChecked() ? userName.getText().toString().trim() : null;
+                    o.verify = verify.isChecked();
+                    if (!o.exfat && info.tooBigForFat != null) {
+                        result.setText(L.t("Hata: ") + info.tooBigForFat + L.t(" 4 GB'tan büyük; exFAT seçin."));
+                        return;
+                    }
+                    confirmWindows(uri, o, badBlocks.isChecked());
+                })
                 .show();
     }
 
-    private void confirmWindows(final Uri uri, final WindowsUsb.Info info, final boolean gpt,
-                                final boolean bypass, final boolean local) {
+    private byte[] readAsset(String name) throws IOException {
+        try (InputStream in = getAssets().open(name)) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[65536];
+            int k;
+            while ((k = in.read(b)) > 0) o.write(b, 0, k);
+            return o.toByteArray();
+        }
+    }
+
+    private void confirmWindows(final Uri uri, final WindowsUsb.Options o, final boolean badBlocks) {
         if (storage == null || busy) return;
         new L.Builder(this)
                 .setTitle("Windows kartı hazırlansın mı?")
                 .setMessage("Karttaki BÜTÜN dosyalar silinecek ve geri getirilemeyecek.\n\n"
-                        + "Kart: " + cardSize() + "\n\nİşlem kartın hızına göre 10-40 dakika "
+                        + "Kart: " + cardSize() + "\n"
+                        + (o.exfat ? "exFAT + UEFI:NTFS" : "FAT32") + " • " + (o.gpt ? "GPT" : "MBR")
+                        + (o.verify ? " • doğrulamalı" : "") + "\n\nİşlem kartın hızına göre 10-60 dakika "
                         + "sürebilir. Telefonu şarja takmanız önerilir.")
                 .setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Sil ve hazırla", (d, w) -> {
                     final ContentResolver cr = getContentResolver();
+                    try {
+                        if (o.exfat) o.uefiNtfs = readAsset("uefi-ntfs.img");
+                    } catch (IOException e) {
+                        result.setText(L.t("Hata: UEFI:NTFS bölümü okunamadı"));
+                        return;
+                    }
                     runOp("Windows kartı hazırlanıyor", (s, p, c) -> {
+                        if (badBlocks) {
+                            String t = DiskOps.fakeTest(s, p, c);
+                            if (t.startsWith("❌")) return t + "\n\nWindows kartı HAZIRLANMADI.";
+                        }
                         try (PickedFile iso = new PickedFile(cr, uri)) {
                             WindowsUsb.Info fresh = WindowsUsb.inspect(iso.source);
                             final long bs = s.blockSize();
-                            return WindowsUsb.write(s, iso.source, fresh, gpt, bypass, local,
+                            return WindowsUsb.write(s, iso.source, fresh, o,
                                     (done, total) -> p.onProgress(done * bs, total * bs), c);
                         }
                     });
