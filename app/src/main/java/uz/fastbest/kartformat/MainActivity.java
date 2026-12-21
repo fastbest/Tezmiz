@@ -1160,7 +1160,7 @@ public class MainActivity extends Activity {
         fsGroup.setOrientation(RadioGroup.HORIZONTAL);
         final RadioButton fat = radio("FAT32");
         final RadioButton exf = radio("exFAT");
-        final RadioButton ntf = radio("NTFS");
+        final RadioButton ntf = radio("NTFS (yakında)");
         ntf.setEnabled(false);
         fsGroup.addView(fat);
         fsGroup.addView(exf);
