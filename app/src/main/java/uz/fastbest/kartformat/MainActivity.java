@@ -1147,7 +1147,8 @@ public class MainActivity extends Activity {
         final RadioButton mbr = radio("MBR");
         tableGroup.addView(gpt);
         tableGroup.addView(mbr);
-        tableGroup.check(gpt.getId());
+        final boolean legacyOk = BootCode.windowsBios();
+        tableGroup.check(legacyOk && info.tooBigForFat == null ? mbr.getId() : gpt.getId());
         win.addView(tableGroup);
 
         win.addView(caption("Hedef sistem"));
@@ -1215,23 +1216,28 @@ public class MainActivity extends Activity {
         final CheckBox badBlocks = new CheckBox(this);
         badBlocks.setText(L.t("Önce sahte/bozuk kart kontrolü yap"));
         final CheckBox legacy = new CheckBox(this);
-        legacy.setText(L.t("Eski BIOS (Legacy) desteği — yakında"));
-        legacy.setEnabled(BootCode.windowsBios());
+        legacy.setText(L.t("Eski BIOS (Legacy) bilgisayarlarda da açılsın (MBR + FAT32)"));
+        legacy.setEnabled(legacyOk);
         win.addView(verify);
         win.addView(badBlocks);
-        win.addView(legacy);
+        if (legacyOk) win.addView(legacy);
 
         win.addView(caption("Kartın düzeni"));
         final TextView layoutView = new TextView(this);
         layoutView.setTypeface(android.graphics.Typeface.MONOSPACE);
         win.addView(layoutView);
 
+        final boolean[] syncing = {false};
         final Runnable update = () -> {
             boolean ex = exf.isChecked();
             boolean g = gpt.isChecked();
+            boolean bios = legacyOk && !ex && !g;
+            syncing[0] = true;
+            legacy.setChecked(bios);
+            syncing[0] = false;
             cluster.setEnabled(ex);
             target.setText(ex ? L.t("UEFI (UEFI:NTFS ile; Güvenli Önyükleme kapalı olmalı)")
-                    : g ? L.t("UEFI") : L.t("UEFI (MBR; eski bilgisayarlarda açılmazsa deneyin)"));
+                    : bios ? L.t("UEFI + eski BIOS (Legacy) — en uyumlu") : L.t("UEFI"));
             StringBuilder n = new StringBuilder();
             if (!ex && info.tooBigForFat != null) {
                 n.append("⚠ ").append(info.tooBigForFat).append(L.t(" 4 GB'tan büyük ve bölünemiyor: exFAT seçin."));
@@ -1248,10 +1254,26 @@ public class MainActivity extends Activity {
             long main = cardBytes - (ex ? 2 : 1) * 1024 * 1024;
             layoutView.setText(ex
                     ? "[" + (g ? "GPT" : "MBR") + "] exFAT · Windows · " + DiskOps.sizeText(main) + "\n        + FAT · UEFI:NTFS · 1 MB"
-                    : "[" + (g ? "GPT" : "MBR") + "] FAT32 · Windows · " + DiskOps.sizeText(main));
+                    : "[" + (g ? "GPT" : "MBR") + "] FAT32 · Windows · " + DiskOps.sizeText(main)
+                    + (bios ? "\n        + BIOS açılış kodu (bootmgr)" : ""));
         };
         modeGroup.setOnCheckedChangeListener((gr, id) -> win.setVisibility(modeWin.isChecked() ? View.VISIBLE : View.GONE));
         tableGroup.setOnCheckedChangeListener((gr, id) -> update.run());
+        legacy.setOnCheckedChangeListener((b, on) -> {
+            if (syncing[0]) return;
+            if (on) {
+                if (info.tooBigForFat != null) {
+                    result.setText(L.t("Bu ISO FAT32'ye sığmıyor; eski BIOS desteği verilemez."));
+                    update.run();
+                    return;
+                }
+                mbr.setChecked(true);
+                fat.setChecked(true);
+            } else {
+                gpt.setChecked(true);
+            }
+            update.run();
+        });
         fsGroup.setOnCheckedChangeListener((gr, id) -> update.run());
         update.run();
 
