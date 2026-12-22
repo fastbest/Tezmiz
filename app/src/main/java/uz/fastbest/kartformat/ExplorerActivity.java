@@ -562,6 +562,7 @@ public class ExplorerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!pickMode) Guncelle.checkAndPrompt(this);
         Theme.load(this);
         if (themeStamp != Theme.stamp) {
             recreate();

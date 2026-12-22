@@ -121,12 +121,36 @@ final class Guncelle {
         }
     }
 
-    /** Son kontrolden 6 saat geçtiyse arka planda kontrol eder. */
+    /** Son kontrolden 15 dakika geçtiyse arka planda kontrol eder. */
     static void checkSometimes(final Context c) {
         long last = Kopru.sp(c).getLong("guncel_kontrol", 0);
-        if (System.currentTimeMillis() - last < 6 * 3600_000L) return;
+        if (System.currentTimeMillis() - last < 15 * 60_000L) return;
         final Context app = c.getApplicationContext();
         new Thread(() -> check(app, true), "guncelle").start();
+    }
+
+    /** Uygulama açılınca: yeni sürüm varsa (her sürüm için bir kez) uygulama içinde sorar. */
+    static void checkAndPrompt(final Activity a) {
+        final Context app = a.getApplicationContext();
+        long last = Kopru.sp(app).getLong("guncel_kontrol", 0);
+        final boolean fresh = System.currentTimeMillis() - last >= 15 * 60_000L;
+        new Thread(() -> {
+            if (fresh) check(app, true);
+            if (!available(app)) return;
+            final int kod = Kopru.sp(app).getInt("guncel_kod", 0);
+            if (Kopru.sp(app).getInt("guncel_soruldu", 0) == kod) return;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing()) return;
+                Kopru.sp(app).edit().putInt("guncel_soruldu", kod).apply();
+                new L.Builder(a)
+                        .setTitle("Yeni sürüm: " + availableName(app))
+                        .setMessage("Yüklü sürüm: " + myName(app) + "\nGüncellemek ister misiniz?")
+                        .setNegativeButton("Sonra", null)
+                        .setPositiveButton("Güncelle", (d, w) -> a.startActivity(
+                                new Intent(a, KopruActivity.class).putExtra("guncelle", true)))
+                        .show();
+            });
+        }, "guncelle-sor").start();
     }
 
     static boolean available(Context c) {
