@@ -6582,14 +6582,25 @@ public class ExplorerActivity extends Activity {
         final EditText port = input(String.valueOf(s.port), "Port");
         port.setInputType(InputType.TYPE_CLASS_NUMBER);
         final EditText user = input(s.user, "Kullanıcı adı");
+        // Klavye ilk harfi büyütmesin, düzeltme yapmasın (admin → Admin olmasın)
+        user.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         final EditText pass = input(s.pass, "Parola");
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        final android.widget.CheckBox show = new android.widget.CheckBox(this);
+        show.setText(L.t("Parolayı göster"));
+        show.setTextColor(TEXT);
+        show.setOnCheckedChangeListener((b, on) -> {
+            pass.setInputType(InputType.TYPE_CLASS_TEXT | (on ? InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    : InputType.TYPE_TEXT_VARIATION_PASSWORD));
+            pass.setSelection(pass.getText().length());
+        });
         final EditText path = input(s.path, "Başlangıç klasörü");
         portRef[0] = port;
         pathRef[0] = path;
         hostRef[0] = host;
         paint.run();
-        for (View v : new View[]{name, host, port, user, pass, path}) box.addView(v);
+        for (View v : new View[]{name, host, port, user, pass, show, path}) box.addView(v);
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
         new L.Builder(this).setTitle(idx >= 0 ? "Sunucuyu düzenle" : "Sunucu ekle")

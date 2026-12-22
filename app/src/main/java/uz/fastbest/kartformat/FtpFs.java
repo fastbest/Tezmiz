@@ -47,23 +47,69 @@ public final class FtpFs implements Vfs {
             }
             closeQuietly();
         }
-        FTPClient c = new FTPClient();
-        c.setControlEncoding("UTF-8");
-        c.setConnectTimeout(15000);
-        c.setDefaultTimeout(30000);
-        c.connect(s.host, s.port);
-        if (!FTPReply.isPositiveCompletion(c.getReplyCode())) {
-            c.disconnect();
-            throw new IOException("FTP sunucusu bağlantıyı reddetti");
-        }
+        FTPClient c = connect(false);
         if (!c.login(s.user, s.pass)) {
+            String why = reply(c);
             c.disconnect();
-            throw new IOException("FTP girişi başarısız (kullanıcı adı ya da parola yanlış)");
+            // Bazı modem/router'lar girişi yalnızca şifreli (FTPS) kabul eder: bir de öyle dene
+            FTPClient t = null;
+            try {
+                t = connect(true);
+                if (t.login(s.user, s.pass)) {
+                    c = t;
+                    t = null;
+                    why = null;
+                }
+            } catch (IOException ignored) {
+            } finally {
+                if (t != null) {
+                    try {
+                        t.disconnect();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+            if (why != null) {
+                throw new IOException("FTP girişi başarısız. Sunucunun cevabı: " + why
+                        + "\nKullanıcı adı: \"" + s.user + "\" (büyük/küçük harf önemli)");
+            }
         }
         c.enterLocalPassiveMode();
         c.setFileType(FTP.BINARY_FILE_TYPE);
         c.setSoTimeout(60000);
         ftp = c;
+        return c;
+    }
+
+    private static String reply(FTPClient c) {
+        String r = c.getReplyString();
+        return r == null ? String.valueOf(c.getReplyCode()) : r.trim();
+    }
+
+    /** Sunucuya bağlanır; tls=true ise açık FTPS (AUTH TLS) kullanır. */
+    private FTPClient connect(boolean tls) throws IOException {
+        FTPClient c;
+        if (tls) {
+            org.apache.commons.net.ftp.FTPSClient sc = new org.apache.commons.net.ftp.FTPSClient(false);
+            sc.setTrustManager(org.apache.commons.net.util.TrustManagerUtils.getAcceptAllTrustManager());
+            c = sc;
+        } else {
+            c = new FTPClient();
+        }
+        c.setControlEncoding("UTF-8");
+        c.setConnectTimeout(15000);
+        c.setDefaultTimeout(30000);
+        c.connect(s.host, s.port);
+        if (!FTPReply.isPositiveCompletion(c.getReplyCode())) {
+            String why = reply(c);
+            c.disconnect();
+            throw new IOException("FTP sunucusu bağlantıyı reddetti: " + why);
+        }
+        if (tls) {
+            org.apache.commons.net.ftp.FTPSClient sc = (org.apache.commons.net.ftp.FTPSClient) c;
+            sc.execPBSZ(0);
+            sc.execPROT("P");
+        }
         return c;
     }
 
