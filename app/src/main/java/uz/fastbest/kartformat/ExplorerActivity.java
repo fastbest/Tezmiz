@@ -181,6 +181,9 @@ public class ExplorerActivity extends Activity {
         int files = -1;
         /** ZIP dosyası: içeriği dosyanın altında, yerinde açılır (X-plore gibi). */
         boolean arcable;
+        /** Satırın sağında açma/kapama anahtarı (null: yok). */
+        Boolean toggle;
+        Runnable onToggle;
 
         boolean expandable() {
             return kind == K_VOLUME || kind == K_DIR || kind == K_GROUP || arcable;
@@ -562,6 +565,8 @@ public class ExplorerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        main.removeCallbacks(claudeTick);
+        main.postDelayed(claudeTick, 1000);
         if (!pickMode) Guncelle.checkAndPrompt(this);
         Theme.load(this);
         if (themeStamp != Theme.stamp) {
@@ -604,6 +609,7 @@ public class ExplorerActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        main.removeCallbacks(claudeTick);
         SharedPreferences.Editor e = prefs.edit();
         for (int i = 0; i < 2; i++) {
             TNode c = panes[i] == null ? null : panes[i].current;
@@ -1818,6 +1824,7 @@ public class ExplorerActivity extends Activity {
         final TextView right2;
         final ProgressBar bar;
         final ImageView check;
+        final android.widget.Switch toggle;
         final LinearLayout counts;
         final TextView countDirs;
         final TextView countFiles;
@@ -1920,6 +1927,20 @@ public class ExplorerActivity extends Activity {
             bp.topMargin = dp(4);
             right.addView(bar, bp);
             card.addView(right);
+
+            toggle = new android.widget.Switch(ExplorerActivity.this);
+            toggle.setVisibility(View.GONE);
+            toggle.setThumbTintList(android.content.res.ColorStateList.valueOf(Theme.LIGHT ? 0xFFFFFFFF : 0xFFE0E0E0));
+            toggle.setTrackTintList(new android.content.res.ColorStateList(
+                    new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                    new int[]{ACCENT, Theme.alpha(DIM, 0x88)}));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            tp.leftMargin = dp(8);
+            card.addView(toggle, tp);
+            toggle.setOnClickListener(v -> {
+                if (node != null && node.onToggle != null) node.onToggle.run();
+            });
 
             check = new ImageView(ExplorerActivity.this);
             check.setPadding(dp(9), dp(9), dp(9), dp(9));
@@ -2044,6 +2065,13 @@ public class ExplorerActivity extends Activity {
                 bar.setProgress((int) (Math.min(1f, n.bar) * 1000));
             } else {
                 bar.setVisibility(View.GONE);
+            }
+
+            if (n.toggle != null) {
+                toggle.setVisibility(View.VISIBLE);
+                if (toggle.isChecked() != n.toggle) toggle.setChecked(n.toggle);
+            } else {
+                toggle.setVisibility(View.GONE);
             }
 
             if (n.fileish()) {
@@ -2350,6 +2378,61 @@ public class ExplorerActivity extends Activity {
     }
 
     /** Kök listesini kurar; var olan düğümlerin açık/kapalı durumu korunur. */
+    /** Claude satırının anahtarını ve "Bağlı • son kontrol" yazısını günceller; değiştiyse true. */
+    private boolean claudeStatus(TNode n) {
+        SharedPreferences kp = Kopru.sp(this);
+        boolean has = !Kopru.token(this).isEmpty();
+        boolean on = has && kp.getBoolean("auto", false);
+        long t = kp.getLong("last", 0);
+        String s;
+        if (!has) s = L.t("Bağlı değil — dokun: Claude ayarları");
+        else if (!on) s = L.t("Bağlantı kesik");
+        else {
+            s = L.t("Bağlı") + (t > 0 ? " • " + L.t("son kontrol") + " "
+                    + new java.text.SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new java.util.Date(t)) : "");
+            if (Kopru.isAd != null) s = L.t("Çalışıyor: ") + Kopru.isAd;
+        }
+        boolean changed = !s.equals(n.path) || n.toggle == null || n.toggle != on;
+        n.path = s;
+        n.toggle = on;
+        return changed;
+    }
+
+    /** Claude köprüsünü açar ya da kapatır. */
+    private void toggleClaude() {
+        SharedPreferences kp = Kopru.sp(this);
+        if (Kopru.token(this).isEmpty()) {
+            toast("Önce Claude ayarlarında GitHub token'ını girin");
+            startActivity(new Intent(this, KopruActivity.class));
+            refreshRoots();
+            return;
+        }
+        boolean on = !kp.getBoolean("auto", false);
+        kp.edit().putBoolean("auto", on).apply();
+        if (on) {
+            KopruService.start(this, false);
+            toast("Claude'a bağlanıldı");
+        } else {
+            KopruService.stop(this);
+            toast("Claude bağlantısı kesildi");
+        }
+        refreshRoots();
+    }
+
+    /** Claude satırındaki son kontrol saatini birkaç saniyede bir tazeler. */
+    private final Runnable claudeTick = new Runnable() {
+        @Override
+        public void run() {
+            for (Pane p : panes) {
+                if (p == null) continue;
+                for (TNode r : p.roots) {
+                    if (r.onToggle != null && claudeStatus(r)) p.refresh();
+                }
+            }
+            main.postDelayed(this, 3000);
+        }
+    };
+
     private List<TNode> buildRoots(Pane p) {
         List<TNode> out = new ArrayList<>();
         if (!hasStorageAccess()) {
@@ -2365,8 +2448,14 @@ public class ExplorerActivity extends Activity {
         if (hasStorageAccess() && !claudeDir.isDirectory()) claudeDir.mkdirs();
         if (claudeDir.isDirectory()) {
             if (claudeFs == null) claudeFs = new LocalFs("Claude", claudeDir);
-            out.add(volumeNode(claudeFs, R.drawable.ic_cloud, "vol:" + claudeDir.getAbsolutePath(),
-                    L.t("Claude'un düzenleyebildiği klasör")));
+            TNode cn = volumeNode(claudeFs, R.drawable.ic_cloud, "vol:" + claudeDir.getAbsolutePath(),
+                    L.t("Claude'un düzenleyebildiği klasör"));
+            cn.right1 = null;
+            cn.right2 = null;
+            cn.bar = -1;
+            cn.onToggle = this::toggleClaude;
+            claudeStatus(cn);
+            out.add(cn);
         }
         for (LocalFs v : otherVolumes) {
             out.add(volumeNode(v, R.drawable.ic_sdcard, "vol:" + v.rootFile().getAbsolutePath(),
