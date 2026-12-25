@@ -6767,7 +6767,22 @@ public class ExplorerActivity extends Activity {
     }
 
     /** Sunucu tarafı: başka telefon bağlanmak istediğinde sor (HTTP iş parçacığından çağrılır). */
-    private boolean askPair(final String who) {
+    /** Bu telefonun kalıcı kimliği (eşleşmede güvenilir cihaz olarak hatırlanmak için). */
+    private String deviceId() {
+        String id = prefs.getString("device_id", null);
+        if (id == null) {
+            id = Long.toHexString(new java.security.SecureRandom().nextLong());
+            prefs.edit().putString("device_id", id).apply();
+        }
+        return id;
+    }
+
+    private boolean askPair(final String who, final String id) {
+        // Daha önce "hep izin ver" denen telefon sormadan bağlanır
+        if (!id.isEmpty() && prefs.getStringSet("wifi_trusted", new java.util.HashSet<String>()).contains(id)) {
+            main.post(() -> toast(who + " " + L.t("bağlandı")));
+            return true;
+        }
         final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
         final boolean[] ok = {false};
         main.post(() -> {
@@ -6775,11 +6790,26 @@ public class ExplorerActivity extends Activity {
                 done.countDown();
                 return;
             }
+            final android.widget.CheckBox always = new android.widget.CheckBox(this);
+            always.setText(L.t("Bu telefona hep izin ver (bir daha sorma)"));
+            always.setTextColor(TEXT);
+            always.setChecked(true);
+            always.setPadding(dp(8), dp(4), dp(8), dp(4));
+            LinearLayout wrap = new LinearLayout(this);
+            wrap.setPadding(dp(16), 0, dp(16), 0);
+            wrap.addView(always);
             AlertDialog d = new L.Builder(this).setTitle("Bağlantı isteği")
                     .setMessage(who + "\n\n" + L.t("bu telefonun dosyalarına erişmek istiyor. İzin verilsin mi?"))
+                    .setView(id.isEmpty() ? null : wrap)
                     .setNegativeButton("Reddet", (x, w) -> done.countDown())
                     .setPositiveButton("İzin ver", (x, w) -> {
                         ok[0] = true;
+                        if (always.isChecked() && !id.isEmpty()) {
+                            java.util.Set<String> t = new java.util.HashSet<>(
+                                    prefs.getStringSet("wifi_trusted", new java.util.HashSet<String>()));
+                            t.add(id);
+                            prefs.edit().putStringSet("wifi_trusted", t).apply();
+                        }
                         done.countDown();
                     }).create();
             d.setOnCancelListener(x -> done.countDown());
@@ -6893,7 +6923,7 @@ public class ExplorerActivity extends Activity {
         dlg.setOnDismissListener(d -> stop.run());
         lv.setOnItemClickListener((parent, view, pos, id) -> {
             dlg.dismiss();
-            pairWith(found.get(pos)[0], found.get(pos)[1], Integer.parseInt(found.get(pos)[2]));
+            connectPhone(found.get(pos)[0], found.get(pos)[1], Integer.parseInt(found.get(pos)[2]));
         });
         dlg.show();
         try {
@@ -6909,12 +6939,93 @@ public class ExplorerActivity extends Activity {
         }, 12000);
     }
 
+    /** Kayıtlı telefon (ada ya da adrese göre). */
+    private FtpFs.Server savedPhone(List<FtpFs.Server> list, String name, String ip, int port) {
+        for (FtpFs.Server x : list) {
+            if ("wifi".equals(x.type) && (x.host.equals(ip + ":" + port) || x.name.equals(name))) return x;
+        }
+        return null;
+    }
+
+    /** Tarama sonucuna dokununca: kod hâlâ geçerliyse hemen açar, değilse eşleşip açar. */
+    private void connectPhone(final String name, final String ip, final int port) {
+        final FtpFs.Server s = savedPhone(ftpServers(), name, ip, port);
+        if (s == null || s.pass == null || s.pass.isEmpty()) {
+            pairWith(name, ip, port);
+            return;
+        }
+        final boolean[] ok = {false};
+        runOp("Bağlanılıyor: " + name, (pr, c) -> {
+            java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(
+                    "http://" + ip + ":" + port + "/?k=" + java.net.URLEncoder.encode(s.pass, "UTF-8")).openConnection();
+            h.setConnectTimeout(6000);
+            h.setReadTimeout(10000);
+            try {
+                ok[0] = h.getResponseCode() == 200 && !readAll(h).contains("Telefonda görünen kodu girin");
+            } finally {
+                h.disconnect();
+            }
+            return null;
+        }, () -> {
+            if (!ok[0]) {
+                pairWith(name, ip, port);
+                return;
+            }
+            List<FtpFs.Server> list = ftpServers();
+            FtpFs.Server x = savedPhone(list, name, ip, port);
+            if (x != null) {
+                x.host = ip + ":" + port;
+                x.port = port;
+                x.name = name;
+                saveFtp(list);
+            }
+            openPhone(ip + ":" + port);
+        });
+    }
+
+    private static String readAll(java.net.HttpURLConnection h) throws IOException {
+        try (java.io.InputStream in = h.getInputStream()) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            int k;
+            while ((k = in.read(b)) > 0 && o.size() < 65536) o.write(b, 0, k);
+            return o.toString("UTF-8");
+        }
+    }
+
+    /** Kayıtlı telefonu ağaçta bulup açar (WiFi bölümünü de açar, görünür yere kaydırır). */
+    private void openPhone(final String host) {
+        final Pane p = panes[active];
+        TNode group = null;
+        for (TNode r : p.roots) if ("wifi".equals(r.key)) group = r;
+        if (group == null) return;
+        p.current = group;
+        expand(p, group);
+        final TNode g = group;
+        final int[] tries = {0};
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                for (TNode k : g.children) {
+                    if (k.key != null && k.key.startsWith("wifisrv:" + host)) {
+                        p.current = k;
+                        k.scrollOnLoad = true;
+                        if (!k.expanded) expand(p, k);
+                        return;
+                    }
+                }
+                if (++tries[0] < 20) main.postDelayed(this, 150);
+            }
+        }, 150);
+    }
+
     /** Bulunan telefondan izin ister; onaylanırsa cihazı kaydedip açar. */
     private void pairWith(final String name, final String ip, final int port) {
         final String[] got = {null};
         runOp("Diğer telefonda onay bekleniyor", (pr, c) -> {
             java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(
-                    "http://" + ip + ":" + port + "/pair?n=" + java.net.URLEncoder.encode(deviceName(), "UTF-8"))
+                    "http://" + ip + ":" + port + "/pair?n=" + java.net.URLEncoder.encode(deviceName(), "UTF-8")
+                            + "&i=" + deviceId())
                     .openConnection();
             h.setConnectTimeout(8000);
             h.setReadTimeout(60000);
@@ -6947,6 +7058,7 @@ public class ExplorerActivity extends Activity {
             saveFtp(list);
             reloadFtp();
             toast(name + " " + L.t("bağlandı"));
+            openPhone(ip + ":" + port);
         });
     }
 
@@ -6983,7 +7095,12 @@ public class ExplorerActivity extends Activity {
             toast("WiFi'ye bağlı değilsiniz (ya da erişim noktası kapalı)");
             return;
         }
-        wifiCode = String.valueOf(1000 + new java.security.SecureRandom().nextInt(9000));
+        // Kod kalıcı: eşleşmiş telefonlar sunucu her açıldığında yeniden eşleşmek zorunda kalmasın
+        wifiCode = prefs.getString("wifi_code", null);
+        if (wifiCode == null) {
+            wifiCode = String.valueOf(100000 + new java.security.SecureRandom().nextInt(900000));
+            prefs.edit().putString("wifi_code", wifiCode).apply();
+        }
         try {
             wifi = WifiShare.start(internal.rootFile(), wifiCode);
             wifi.pairAsk = this::askPair;

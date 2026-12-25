@@ -30,7 +30,8 @@ final class WifiShare extends NanoHTTPD {
 
     /** Başka telefon eşleşmek istediğinde sorulur (HTTP iş parçacığında, cevap gelene kadar bekler). */
     interface PairAsk {
-        boolean ask(String who);
+        /** id: istekte bulunan telefonun kalıcı kimliği (güvenilir cihaz listesi için). */
+        boolean ask(String who, String id);
     }
 
     volatile PairAsk pairAsk;
@@ -130,7 +131,8 @@ final class WifiShare extends NanoHTTPD {
                 // Diğer telefon "Tara" ile buldu; bu telefondaki kişi onaylarsa kod verilir
                 PairAsk a = pairAsk;
                 String who = parms.get("n");
-                if (a != null && a.ask(who == null ? "?" : who)) {
+                String id = parms.get("i");
+                if (a != null && a.ask(who == null ? "?" : who, id == null ? "" : id)) {
                     return newFixedLengthResponse(Response.Status.OK, "text/plain", code);
                 }
                 return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "reddedildi");
