@@ -139,6 +139,49 @@ Karşılaştırılan uygulamalar:
 | Sahte kart / gerçek kapasite testi (H2testw benzeri) | ❌ | ❌ | ❌ |
 | İnternetten indirirken doğrudan karta yazma | ❌ | ❌ (planlı) | ❌ |
 
+### 1.8 Sistemle bütünleşme, hız ve küçük ayrıntılar
+
+(25 Aralık 2026'da eklendi. İlk listede yoktu, çünkü o liste mağaza açıklamalarından çıkarıldı.
+Bu tür şeyler açıklamalarda yazmaz, ancak uygulamayı kullanınca fark edilir.)
+
+| Özellik | GM | XP |
+|---|---|---|
+| "Birlikte aç" listesinde ayrı hafif açıcılar (X-plore Zip, X-plore Text…) | ❌ → 8.33'te | ✅ |
+| Chrome / başka uygulamadan gelen dosyayı anında açma (tüm yöneticiyi başlatmadan) | ◐ yavaş | ✅ |
+| Seçim sayacı ("✓ N") | ✅ 8.29 | ✅ |
+| Ayrıntılı sıralama penceresi (medya, klasörler önce, müzik etiketi) | ✅ 8.29 | ✅ |
+| ZIP'i ağaçta yerinde açma | ✅ 8.29 | ✅ |
+| Hash (MD5/SHA) | ✅ 8.29 | ✅ |
+| Uygulama içi dosya seçici (sistem seçicisi yerine) | ✅ 8.29 | ✅ |
+| Tara → bulunan telefona tek dokunuşla girme | ✅ 8.32 | ✅ |
+
+**X-plore 4.56.00 APK'sının içinden (manifest + metinler, 25 Aralık 2026):**
+
+Ayrı açıcıların yapılışı: X-plore her açıcıya kendi adını ve simgesini, intent-filter'ın
+`label`/`icon` alanına yazıyor. Görüntüleyiciler ayrı etkinlik ve ayrı `taskAffinity` ile
+açılıyor (Text viewer, Text editor, PDF, Video, Music, Image, Hex). Yani başka uygulamadan
+açılan dosya, ana dosya yöneticisini hiç başlatmadan kendi küçük penceresinde açılıyor.
+Hızın sebebi bu. Açıcılar: Zip (zip, jar), Rar, 7Zip, Database (.db), Text viewer (text/*),
+Text editor (EDIT), Image, PDF, Video (https .mp4/.mkv/.webm bağlantıları dahil), Music, Hex.
+
+| Özellik (X-plore'da var) | GM |
+|---|---|
+| Paylaş menüsünde "Kopyala…" (SEND: başka uygulamadan gelen dosyayı seçilen klasöre kaydet) | ❌ |
+| Hızlı ayarlar kutucuğu: WiFi paylaşımı ve FTP sunucusu aç/kapa | ❌ |
+| WiFi'a bağlanınca WiFi paylaşımı / FTP sunucusunu kendiliğinden başlat | ❌ |
+| Eşitleme görevleri (zamanlı; iki yönlü / tek yönlü / taşı; yalnız WiFi'da, yalnız şarjda; hariç tut/dahil et kalıbı; deneme kipi) | ❌ (madde 32) |
+| AnyShare: kodla iki telefon arasında gönderme (aynı ağda olmasa da) | ◐ yalnız aynı ağ |
+| Belge tarama ve resimden metin okuma (ML Kit) | ❌ |
+| Arşivlerin içinde arama, joker karakter (* ?) | ❌ |
+| Pano çubuğu (işaretleyince otomatik çıkar), "aralık işaretle" | ❌ |
+| Uygulamaya giriş parolası / parmak izi (yalnız kasa değil, tüm uygulama) | ❌ (yalnız kasa) |
+| Ayarları dışa / içe aktar | ❌ |
+| APK'yı ZIP olarak aç, "ZIP'i yeniden APK yap" | ? |
+| İşlem bitince titreşim | ❌ |
+| Ana ekrana kısayol ekleme (CREATE_SHORTCUT, sistem menüsünden) | ◐ uygulama içinden |
+| SSH terminal | ❌ (madde 24) |
+| Izgara görünümü | ❌ (madde 17) |
+
 ---
 
 ## 2. Bizim öne çıktığımız yerler

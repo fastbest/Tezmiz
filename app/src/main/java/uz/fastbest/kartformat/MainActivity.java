@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
     private Button[] tools;
     private LinearLayout grid;
     private String pendingTool;
+    private String pendingUri;
 
     private int dp(float v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -233,6 +234,16 @@ public class MainActivity extends Activity {
         String t = pendingTool;
         pendingTool = null;
         if (t == null) return;
+        final String pu = pendingUri;
+        pendingUri = null;
+        if (pu != null && t.equals("windows")) {
+            inspectIso(Uri.parse(pu));
+            return;
+        }
+        if (pu != null && t.equals("image")) {
+            inspectImage(Uri.parse(pu));
+            return;
+        }
         switch (t) {
             case "format": askFormat(); break;
             case "image": pickImage(); break;
@@ -278,6 +289,7 @@ public class MainActivity extends Activity {
         Theme.apply(this);
         buildUi();
         pendingTool = getIntent().getStringExtra("tool");
+        pendingUri = getIntent().getStringExtra("uri");
 
         usb = (UsbManager) getSystemService(Context.USB_SERVICE);
         NtfsFormatter.tool = new java.io.File(getApplicationInfo().nativeLibraryDir, "libmkntfs.so");
@@ -343,6 +355,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (intent.getStringExtra("tool") != null) {
+            pendingTool = intent.getStringExtra("tool");
+            pendingUri = intent.getStringExtra("uri");
+            if (storage != null && !busy) {
+                runPendingTool();
+                return;
+            }
+        }
         if (!busy) scan();
     }
 

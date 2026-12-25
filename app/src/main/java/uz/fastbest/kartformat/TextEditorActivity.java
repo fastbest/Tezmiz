@@ -141,12 +141,26 @@ public class TextEditorActivity extends Activity {
         Theme.apply(this);
         prefs = getSharedPreferences("editor", MODE_PRIVATE);
         String path = getIntent().getStringExtra("path");
+        boolean copied = false;
+        if (path == null && getIntent().getData() != null) {
+            // "Gravity Metin": başka uygulamadan gelen metin dosyası
+            try {
+                File f = UriFiles.resolve(this, getIntent().getData());
+                if (f == null) {
+                    f = UriFiles.resolveOrCopy(this, getIntent().getData());
+                    copied = true;
+                }
+                path = f.getAbsolutePath();
+            } catch (java.io.IOException | RuntimeException e) {
+                android.widget.Toast.makeText(this, String.valueOf(e.getMessage()), android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
         if (path == null) {
             finish();
             return;
         }
         file = new File(path);
-        forcedReadOnly = getIntent().getBooleanExtra("readOnly", false) || !file.canWrite();
+        forcedReadOnly = copied || getIntent().getBooleanExtra("readOnly", false) || !file.canWrite();
         readOnly = forcedReadOnly;
         String title = getIntent().getStringExtra("title");
 

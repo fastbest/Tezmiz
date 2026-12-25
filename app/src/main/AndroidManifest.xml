@@ -68,7 +68,7 @@
                 <data android:mimeType="vnd.android.document/directory" />
                 <data android:mimeType="x-directory/normal" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:label="Gravity Manager">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="file" />
@@ -117,11 +117,71 @@
             android:exported="false"
             android:theme="@style/ExplorerTheme" />
 
+        <!-- Hafif açıcılar: "Birlikte aç" listesinde ayrı ad ve simgeyle görünür,
+             dosya yöneticisini başlatmadan kendi görevlerinde hızlıca açılır. -->
+        <activity
+            android:name=".ArchiveActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:label="Gravity Zip"
+            android:icon="@drawable/ic_file_archive"
+            android:taskAffinity="uz.fastbest.kartformat.zip"
+            android:theme="@style/ExplorerTheme">
+            <intent-filter android:label="Gravity Zip" android:icon="@drawable/ic_file_archive">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-zip" />
+                <data android:mimeType="application/java-archive" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/x-rar-compressed" />
+                <data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/rar" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-bzip2" />
+                <data android:mimeType="application/x-xz" />
+            </intent-filter>
+            <intent-filter android:label="Gravity ISO" android:icon="@drawable/ic_sdcard">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-iso9660-image" />
+                <data android:mimeType="application/x-cd-image" />
+                <data android:mimeType="application/x-raw-disk-image" />
+                <data android:mimeType="application/x-apple-diskimage" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".TextEditorActivity"
-            android:exported="false"
+            android:exported="true"
+            android:label="Gravity Metin"
+            android:icon="@drawable/ic_file_text"
+            android:taskAffinity="uz.fastbest.kartformat.metin"
             android:theme="@style/ExplorerTheme"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter android:label="Gravity Metin" android:icon="@drawable/ic_file_text">
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/x-subrip" />
+                <data android:mimeType="application/javascript" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".MusicActivity"

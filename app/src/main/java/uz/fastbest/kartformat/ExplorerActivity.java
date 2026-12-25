@@ -330,6 +330,12 @@ public class ExplorerActivity extends Activity {
     /** Klasör ya da arşiv açma isteklerini ve dosya seçme isteklerini karşılar. */
     private void handleIntent(Intent in) {
         if (in == null) return;
+        String rv = in.getStringExtra("reveal");
+        if (rv != null) {
+            in.removeExtra("reveal");
+            startReveal(panes[active], rv);
+            return;
+        }
         String act = in.getAction();
         if (Intent.ACTION_GET_CONTENT.equals(act) || Intent.ACTION_PICK.equals(act)) {
             pickMode = true;
