@@ -168,7 +168,7 @@ public class AppearanceActivity extends Activity {
             }));
         }
         if (!Theme.LIGHT) {
-            body.addView(switchRow("Saf siyah (AMOLED, şarjı korur)", sp.getBoolean("amoled", false), on -> {
+            body.addView(switchRow("Saf siyah (AMOLED, şarjı korur)", sp.getBoolean("amoled", true), on -> {
                 sp.edit().putBoolean("amoled", on).commit();
                 changed();
             }));

@@ -3060,9 +3060,15 @@ public class ExplorerActivity extends Activity {
             w.getDecorView().setPadding(0, 0, 0, 0);
             return;
         }
+        head.setBackgroundColor(Theme.mix(SURF, 0xFFFFFFFF, 0.9f));
         dlg.show();
         if (dlg.getWindow() != null) {
             dlg.getWindow().setBackgroundDrawable(round(SURF, Theme.OUTLINE, dp(1), dp(6)));
+            // X-plore gibi: üstten başlar, listenin üstünü örter
+            dlg.getWindow().setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            android.view.WindowManager.LayoutParams wl = dlg.getWindow().getAttributes();
+            wl.y = dp(36);
+            dlg.getWindow().setAttributes(wl);
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
             int w = Math.min(dp(340), (int) (dm.widthPixels * 0.78f));
             int want = dp(56) + items.size() * dp(58);

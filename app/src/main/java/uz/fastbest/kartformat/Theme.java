@@ -29,10 +29,12 @@ public final class Theme {
     public static final String[][] SWATCHES = {
             {"Turuncu", "#FF8800"}, {"Turkuaz", "#5FA3B0"}, {"Okyanus", "#3B8FE0"}, {"Lavanta", "#8E7CE8"},
             {"Gül", "#E0679C"}, {"Mercan", "#F2655B"}, {"Zümrüt", "#2EA56F"}, {"Kehribar", "#E0A23B"},
-            {"Grafit", "#7D8396"}};
-    /** Varsayılan görünüm: Açık tema, Cam stil, Lavanta. */
-    public static final int DEF_TEMA = 1, DEF_RENK = 3;
-    public static final boolean DEF_CAM = true;
+            {"Grafit", "#7D8396"}, {"X-plore", "#E17800"}};
+    /** X-plore görünümü: siyah ekran, turuncu-sarı vurgu. */
+    public static final int XP = 9;
+    /** Varsayılan görünüm: X-plore (koyu tema, saf siyah, cam yok). */
+    public static final int DEF_TEMA = 2, DEF_RENK = XP;
+    public static final boolean DEF_CAM = false;
 
     /** Activity'nin bileşen teması (giriş kutuları, anahtarlar) açık/koyu temaya uysun. */
     public static int widgetTheme(Context c) {
@@ -68,6 +70,11 @@ public final class Theme {
 
     public static void load(Context c) {
         SharedPreferences sp = prefs(c);
+        if (!sp.getBoolean("xplore1", false)) {
+            // 8.35: kullanıcı X-plore görünümünü istedi; bir kez uygulanır, Görünüm'den değiştirilebilir
+            sp.edit().putBoolean("xplore1", true).putInt("tema", 2).putInt("renk", XP)
+                    .putBoolean("cam", false).putBoolean("amoled", true).putBoolean("dinamik", false).commit();
+        }
         int t = sp.getInt("tema", DEF_TEMA);
         boolean nightSys = (c.getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
@@ -78,7 +85,7 @@ public final class Theme {
         float scale = sp.getFloat("yazi", 1f);
         boolean light = t == 1 || (t == 0 && !nightSys);
         boolean dyn = sp.getBoolean("dinamik", false) && Build.VERSION.SDK_INT >= 31;
-        boolean amoled = sp.getBoolean("amoled", false) && !light;
+        boolean amoled = sp.getBoolean("amoled", true) && !light;
         int dynA = 0, dynB = 0;
         if (dyn) {
             try {
@@ -109,6 +116,11 @@ public final class Theme {
         if (amoled && !GLASS) {
             BG = 0xFF000000; BAR = 0xFF000000; SURF = 0xFF121212; ROW = 0xFF141414;
             FIELD = 0xFF1A1A1A; LINE = 0xFF1C1C1C;
+        }
+        if (sw == XP && !LIGHT && !GLASS && !dyn) {
+            // X-plore: siyah liste, koyu gri çubuklar, gri pencere, ince açık çerçeve
+            BG = 0xFF000000; BAR = 0xFF1B1B1B; SURF = 0xFF262626; ROW = 0xFF161616;
+            FIELD = 0xFF2A2A2A; LINE = 0xFF2C2C2C; OUTLINE = 0xFF5A5A5A; SUB = 0xFFB4B4B4;
         }
         if (GLASS) {
             int base = LIGHT ? col("#F1F3F9") : amoled ? 0xFF000000 : col("#171A2B");
