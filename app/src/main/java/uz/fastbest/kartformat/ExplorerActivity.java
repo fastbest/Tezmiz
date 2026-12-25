@@ -2547,8 +2547,7 @@ public class ExplorerActivity extends Activity {
             out.add(t);
         }
         for (TNode n : p.roots) if (n.temp) out.add(n);
-        out.add(volumeNode(internal, R.drawable.ic_phone,
-                "vol:" + internal.rootFile().getAbsolutePath(), internal.rootFile().getAbsolutePath()));
+        // Claude bağlantısı en üstte durur
         File claudeDir = Kopru.root();
         if (hasStorageAccess() && !claudeDir.isDirectory()) claudeDir.mkdirs();
         if (claudeDir.isDirectory()) {
@@ -2562,6 +2561,8 @@ public class ExplorerActivity extends Activity {
             claudeStatus(cn);
             out.add(cn);
         }
+        out.add(volumeNode(internal, R.drawable.ic_phone,
+                "vol:" + internal.rootFile().getAbsolutePath(), internal.rootFile().getAbsolutePath()));
         for (LocalFs v : otherVolumes) {
             out.add(volumeNode(v, R.drawable.ic_sdcard, "vol:" + v.rootFile().getAbsolutePath(),
                     v.rootFile().getAbsolutePath()));
