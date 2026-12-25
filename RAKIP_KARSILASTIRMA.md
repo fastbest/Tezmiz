@@ -146,8 +146,10 @@ Bu tür şeyler açıklamalarda yazmaz, ancak uygulamayı kullanınca fark edili
 
 | Özellik | GM | XP |
 |---|---|---|
-| "Birlikte aç" listesinde ayrı hafif açıcılar (X-plore Zip, X-plore Text…) | ❌ → 8.33'te | ✅ |
-| Chrome / başka uygulamadan gelen dosyayı anında açma (tüm yöneticiyi başlatmadan) | ◐ yavaş | ✅ |
+X
+| Chrome / başka uygulamadan gelen dosyayı anında açma (tüm yöneticiyi başlatmadan) | ✅ 8.33 | ✅ |
+| Basılı tutunca ortada açılan, büyük renkli simgeli menü | ✅ 8.34 | ✅ |
+| Solda sabit araç şeridi + "Düğmeleri ayarla" (WiFi, FTP, gizli, sıralama, ara, ayarlar) | ✅ 8.34 | ✅ |
 | Seçim sayacı ("✓ N") | ✅ 8.29 | ✅ |
 | Ayrıntılı sıralama penceresi (medya, klasörler önce, müzik etiketi) | ✅ 8.29 | ✅ |
 | ZIP'i ağaçta yerinde açma | ✅ 8.29 | ✅ |

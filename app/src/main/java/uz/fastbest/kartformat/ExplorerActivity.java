@@ -1014,6 +1014,16 @@ public class ExplorerActivity extends Activity {
     private static final int T_ANALYSIS = 12;
     private static final int T_STAR = 13;
     private static final int T_REFRESH = 14;
+    private static final int T_WIFI = 15;
+    private static final int T_FTP = 16;
+    private static final int T_HIDDEN = 17;
+    private static final int T_SORT = 18;
+    private static final int T_SEARCH = 19;
+    private static final int T_SETTINGS = 20;
+    private static final int T_COUNT = 21;
+    /** X-plore sırası: soldaki şeritte varsayılan düğmeler. */
+    private static final int[] DEFAULT_TOOLS = {T_ZIP, T_DELETE, T_NEWFOLDER, T_WIFI, T_FTP, T_HIDDEN, T_SORT,
+            T_SEARCH, T_SETTINGS};
 
     private View buildToolbar() {
         ScrollView sv = new ScrollView(this);
@@ -1024,7 +1034,7 @@ public class ExplorerActivity extends Activity {
         toolCol = col;
         Object[][] tools = {
                 {R.drawable.ic_t_up, "Üst klasör", (Runnable) () -> goUp(panes[active])},
-                {R.drawable.ic_t_newfolder, "Yeni klasör", (Runnable) this::askNewFolder},
+                {R.drawable.ic_c_new, "Yeni", (Runnable) this::askNewFolder},
                 {R.drawable.ic_t_rename, "Ad değiştir", (Runnable) this::askRename},
                 {R.drawable.ic_t_copy, "Kopyala", (Runnable) () -> copySelected(false)},
                 {R.drawable.ic_t_move, "Taşı", (Runnable) () -> copySelected(true)},
@@ -1038,6 +1048,12 @@ public class ExplorerActivity extends Activity {
                 {R.drawable.ic_t_analysis, "Disk analizi", (Runnable) this::analyzeCurrent},
                 {R.drawable.ic_t_star, "Sık kullan.", (Runnable) this::addFavorite},
                 {R.drawable.ic_t_refresh, "Yenile", (Runnable) () -> reloadPane(panes[active])},
+                {R.drawable.ic_t_wifi, "WiFi paylaş", (Runnable) this::toggleWifi},
+                {R.drawable.ic_ftp, "FTP sunucusu", (Runnable) this::toggleFtpServer},
+                {R.drawable.ic_c_hidden, "Gizliyi göster", (Runnable) this::toggleHidden},
+                {R.drawable.ic_c_sort, "Sıralama", (Runnable) this::askSort},
+                {R.drawable.ic_search_file, "Ara", (Runnable) this::askSearch},
+                {R.drawable.ic_c_settings, "Ayarlar", (Runnable) this::showSettings},
         };
         for (Object[] t : tools) {
             LinearLayout b = new LinearLayout(this);
@@ -1049,7 +1065,8 @@ public class ExplorerActivity extends Activity {
             TextView name = label((String) t[1], 10.5f, TEXT);
             name.setEllipsize(TextUtils.TruncateAt.END);
             name.setGravity(Gravity.CENTER);
-            name.setSingleLine(true);
+            name.setMaxLines(2);
+            name.setLineSpacing(0, 0.92f);
             name.setPadding(0, dp(3), 0, 0);
             b.addView(icon);
             b.addView(name);
@@ -1088,12 +1105,85 @@ public class ExplorerActivity extends Activity {
             b.setOnClickListener(v -> showMoreTools());
             moreTool = b;
         }
+        {
+            LinearLayout b = new LinearLayout(this);
+            b.setOrientation(LinearLayout.VERTICAL);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(1), dp(7), dp(1), dp(6));
+            b.setBackgroundResource(themeRes(android.R.attr.selectableItemBackground));
+            ImageView icon = iconView(R.drawable.ic_apps, 28);
+            TextView name = label("Düğmeleri ayarla", 10.5f, TEXT);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);
+            name.setLineSpacing(0, 0.92f);
+            name.setPadding(0, dp(3), 0, 0);
+            b.addView(icon);
+            b.addView(name);
+            name.setVisibility(prefs.getBoolean("toolLabels", true) ? View.VISIBLE : View.GONE);
+            b.setOnClickListener(v -> askToolSet());
+            configTool = b;
+        }
         sv.addView(col);
         return sv;
     }
 
     private LinearLayout toolCol;
     private View moreTool;
+    private View configTool;
+
+    /** Soldaki şeritte görünecek düğmeler (virgüllü kimlik listesi). */
+    private int[] toolSet() {
+        String csv = prefs.getString("toolSet", null);
+        if (csv == null) return DEFAULT_TOOLS;
+        List<Integer> out = new ArrayList<>();
+        for (String x : csv.split(",")) {
+            try {
+                int id = Integer.parseInt(x.trim());
+                if (id >= 0 && id < T_COUNT && !out.contains(id)) out.add(id);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        int[] a = new int[out.size()];
+        for (int i = 0; i < a.length; i++) a[i] = out.get(i);
+        return a;
+    }
+
+    /** "Düğmeleri ayarla": hangi düğmeler görünsün. */
+    private void askToolSet() {
+        final List<Integer> order = new ArrayList<>();
+        for (int id : toolSet()) order.add(id);
+        for (int id : DEFAULT_TOOLS) if (!order.contains(id)) order.add(id);
+        for (int id = 0; id < T_COUNT; id++) if (!order.contains(id)) order.add(id);
+        final int[] cur = toolSet();
+        final String[] names = new String[order.size()];
+        final boolean[] on = new boolean[order.size()];
+        for (int i = 0; i < order.size(); i++) {
+            names[i] = L.t(toolLabel.get(order.get(i)));
+            for (int c : cur) if (c == order.get(i)) on[i] = true;
+        }
+        new L.Builder(this).setTitle("Düğmeleri ayarla")
+                .setMultiChoiceItems(names, on, (d, w, checked) -> on[w] = checked)
+                .setNegativeButton("Vazgeç", null)
+                .setNeutralButton("Varsayılan", (d, w) -> {
+                    prefs.edit().remove("toolSet").apply();
+                    toolSig = "";
+                    updateToolbar();
+                })
+                .setPositiveButton("Tamam", (d, w) -> {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < order.size(); i++) if (on[i]) sb.append(order.get(i)).append(',');
+                    prefs.edit().putString("toolSet", sb.toString()).apply();
+                    toolSig = "";
+                    updateToolbar();
+                }).show();
+    }
+
+    private void toggleHidden() {
+        boolean h = !prefs.getBoolean("hidden", false);
+        prefs.edit().putBoolean("hidden", h).apply();
+        toast(h ? "Gizli dosyalar gösteriliyor" : "Gizli dosyalar gizlendi");
+        reloadAll();
+    }
     private final List<String> toolLabel = new ArrayList<>();
     private final List<Integer> toolIcon = new ArrayList<>();
     private final List<Runnable> toolRun = new ArrayList<>();
@@ -1136,7 +1226,7 @@ public class ExplorerActivity extends Activity {
         boolean singleFile = single && !targets.get(0).dir;
         boolean writable = any && targets.get(0).fs.writable();
         VNode otherDir = dirOf(other().current);
-        boolean[] on = new boolean[15];
+        boolean[] on = new boolean[T_COUNT];
         on[T_UP] = p.current != null && (p.current.parent != null || p.current.expanded);
         on[T_NEWFOLDER] = dir != null && dir.fs.writable();
         on[T_RENAME] = single && writable;
@@ -1152,17 +1242,26 @@ public class ExplorerActivity extends Activity {
         on[T_ANALYSIS] = dir != null;
         on[T_STAR] = dir != null && dir.fs instanceof LocalFs;
         on[T_REFRESH] = true;
+        for (int i = T_WIFI; i < T_COUNT; i++) on[i] = true;
         if (toolCol == null) return;
-        if (!prefs.getBoolean("contextTools", true)) {
-            String sig = "fixed";
+        if (!prefs.getBoolean("contextTools", false)) {
+            // X-plore düzeni: sabit düğmeler; bir şey işaretliyken başa Kopyala/Taşı/Paylaş gelir
+            List<Integer> ids = new ArrayList<>();
+            if (any) for (int id : new int[]{T_COPY, T_MOVE, T_SHARE}) if (on[id]) ids.add(id);
+            for (int id : toolSet()) if (!ids.contains(id)) ids.add(id);
+            StringBuilder sb = new StringBuilder("fixed:");
+            for (int id : ids) sb.append(id).append(',');
+            String sig = sb.toString();
             if (!sig.equals(toolSig)) {
                 toolSig = sig;
                 toolCol.removeAllViews();
                 moreIds.clear();
-                for (View[] tv : toolViews) {
+                for (int id : ids) {
+                    View[] tv = toolViews.get(id);
                     toolCol.addView(tv[0]);
                     toolCol.addView(tv[3]);
                 }
+                if (configTool != null) toolCol.addView(configTool);
             }
             for (int i = 0; i < toolViews.size() && i < on.length; i++) {
                 toolViews.get(i)[1].setAlpha(on[i] ? 1f : 0.42f);
@@ -2619,15 +2718,15 @@ public class ExplorerActivity extends Activity {
         final List<Object[]> items = new ArrayList<>();
         items.add(new Object[]{R.drawable.ic_t_info, "Özellikler", (Runnable) this::showProperties});
         if (v != null && (multi || !v.dir)) {
-            items.add(new Object[]{R.drawable.ic_t_info, "Hash (SHA-256/MD5)", (Runnable) () -> hashFiles(targets(p))});
+            items.add(new Object[]{R.drawable.ic_c_hash, "Hash (SHA-256/MD5)", (Runnable) () -> hashFiles(targets(p))});
         }
         if (v != null && !multi) {
-            items.add(new Object[]{R.drawable.ic_m_panes, active == 0 ? "Sağda göster" : "Solda göster",
+            items.add(new Object[]{R.drawable.ic_c_panes, active == 0 ? "Sağda göster" : "Solda göster",
                     (Runnable) () -> showInOther(n)});
         }
         if (writable) items.add(new Object[]{R.drawable.ic_t_rename, multi ? "Toplu yeniden adlandır" : "Yeniden adlandır", (Runnable) this::askRename});
         items.add(new Object[]{R.drawable.ic_t_copy, "Kopyala (diğer panele)", (Runnable) () -> copySelected(false)});
-        items.add(new Object[]{R.drawable.ic_t_selectall, "Panoya kopyala", (Runnable) () -> toClipboard(p, n, false)});
+        items.add(new Object[]{R.drawable.ic_c_clipboard, "Panoya kopyala", (Runnable) () -> toClipboard(p, n, false)});
         if (writable) {
             items.add(new Object[]{R.drawable.ic_t_move, "Taşı (diğer panele)", (Runnable) () -> copySelected(true)});
             items.add(new Object[]{R.drawable.ic_t_move, "Panoya kes", (Runnable) () -> toClipboard(p, n, true)});
@@ -2644,7 +2743,7 @@ public class ExplorerActivity extends Activity {
         }
         if (v != null && !v.dir && !multi) {
             if (AUDIO.contains(e) || VIDEO.contains(e)) {
-                items.add(new Object[]{AUDIO.contains(e) ? R.drawable.ic_file_audio : R.drawable.ic_file_video,
+                items.add(new Object[]{R.drawable.ic_c_play,
                         "Çal", (Runnable) () -> openFile(n)});
             }
             if (ARCHIVES.contains(e)) {
@@ -2664,7 +2763,7 @@ public class ExplorerActivity extends Activity {
         if (v != null && v.dir && !multi && v.fs.localFile(v) != null) {
             items.add(new Object[]{R.drawable.ic_t_copy, "Aynı dosyaları bul", (Runnable) () -> findDuplicates(v)});
         }
-        items.add(new Object[]{R.drawable.ic_check, p.selected.contains(n) ? "İşareti kaldır" : "İşaretle", (Runnable) () -> {
+        items.add(new Object[]{R.drawable.ic_c_mark, p.selected.contains(n) ? "İşareti kaldır" : "İşaretle", (Runnable) () -> {
             if (!p.selected.remove(n)) p.selected.add(n);
             p.refresh();
         }});
@@ -2690,6 +2789,11 @@ public class ExplorerActivity extends Activity {
                             (Runnable) () -> compareDirs(lf, of)});
                 }
             }
+        }
+        if (v != null && !v.dir && !multi) {
+            items.add(new Object[]{R.drawable.ic_c_hex, "Hex görüntüleyici", (Runnable) () ->
+                    withLocal(v, file -> startActivity(new Intent(this, HexViewerActivity.class)
+                            .putExtra("path", file.getAbsolutePath())))});
         }
         if (v != null && !multi && Build.VERSION.SDK_INT >= 26 && v.fs.localFile(v) != null) {
             final File lf = v.fs.localFile(v);
@@ -2866,7 +2970,7 @@ public class ExplorerActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setBackgroundColor(SURF);
-        TextView head = label(headTitle, 17, TEXT);
+        TextView head = label(headTitle, 18, TEXT);
         head.setSingleLine(true);
         head.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         head.setPadding(dp(18), dp(14), dp(18), dp(14));
@@ -2878,7 +2982,7 @@ public class ExplorerActivity extends Activity {
         sv.addView(list);
         col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        final boolean sheet = prefs.getBoolean("sheetMenu", true);
+        final boolean sheet = prefs.getBoolean("sheetMenu", false);
         final AlertDialog dlg = new L.Builder(this).setView(col).create();
         if (sheet) {
             head.setBackgroundColor(Color.TRANSPARENT);
@@ -2920,14 +3024,17 @@ public class ExplorerActivity extends Activity {
         for (final Object[] it : items) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(14), dp(6), dp(14), dp(6));
-            row.setMinimumHeight(dp(48));
+            row.setPadding(dp(18), dp(8), dp(16), dp(8));
+            row.setMinimumHeight(dp(58));
             row.setBackgroundResource(themeRes(android.R.attr.selectableItemBackground));
-            ImageView ic = iconView((Integer) it[0], sheet ? 24 : 28);
+            ImageView ic = iconView((Integer) it[0], sheet ? 24 : 32);
             row.addView(ic);
-            if (sheet) row.setPadding(dp(20), dp(6), dp(16), dp(6));
-            TextView tv = label((String) it[1], 15.5f, TEXT);
-            tv.setPadding(dp(16), 0, 0, 0);
+            if (sheet) {
+                row.setPadding(dp(20), dp(6), dp(16), dp(6));
+                row.setMinimumHeight(dp(48));
+            }
+            TextView tv = label((String) it[1], sheet ? 15.5f : 17.5f, TEXT);
+            tv.setPadding(dp(sheet ? 16 : 20), 0, 0, 0);
             row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             row.setOnClickListener(x -> {
                 dlg.dismiss();
@@ -2957,8 +3064,8 @@ public class ExplorerActivity extends Activity {
         if (dlg.getWindow() != null) {
             dlg.getWindow().setBackgroundDrawable(round(SURF, Theme.OUTLINE, dp(1), dp(6)));
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-            int w = Math.min(dp(330), (int) (dm.widthPixels * 0.66f));
-            int want = dp(50) + items.size() * dp(48);
+            int w = Math.min(dp(340), (int) (dm.widthPixels * 0.78f));
+            int want = dp(56) + items.size() * dp(58);
             int h = Math.min(want, (int) (dm.heightPixels * 0.88f));
             dlg.getWindow().setLayout(w, h);
         }
@@ -5740,8 +5847,8 @@ public class ExplorerActivity extends Activity {
                 {"thumbs", "Küçük resimler", "1"},
                 {"guides", "Ağaç çizgileri", "1"},
                 {"toolLabels", "Araç çubuğu yazıları", "1"},
-                {"contextTools", "Araçlar seçime göre değişsin", "1"},
-                {"sheetMenu", "Basılı tutma menüsü alttan açılsın", "1"},
+                {"contextTools", "Araçlar seçime göre değişsin", "0"},
+                {"sheetMenu", "Basılı tutma menüsü alttan açılsın", "0"},
                 {"restoreLast", "Açılışta son klasörler", "1"},
                 {"confirmExit", "Çıkarken onay sor", "0"},
                 {"trash", "Silerken çöp kutusu kullan", "1"},
