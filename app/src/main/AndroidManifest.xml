@@ -5,6 +5,10 @@
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -116,6 +120,19 @@
             android:configChanges="orientation|screenSize|screenLayout"
             android:exported="false"
             android:theme="@style/ExplorerTheme" />
+
+        <activity
+            android:name=".CallActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity="uz.fastbest.kartformat.gorusme"
+            android:excludeFromRecents="true"
+            android:theme="@style/ExplorerTheme" />
+
+        <service
+            android:name=".CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- Hafif açıcılar: "Birlikte aç" listesinde ayrı ad ve simgeyle görünür,
              dosya yöneticisini başlatmadan kendi görevlerinde hızlıca açılır. -->

@@ -184,6 +184,8 @@ public class ExplorerActivity extends Activity {
         /** Satırın sağında açma/kapama anahtarı (null: yok). */
         Boolean toggle;
         Runnable onToggle;
+        /** WiFi telefonu satırındaki "Sesli" düğmesi. */
+        Runnable onCall;
 
         boolean expandable() {
             return kind == K_VOLUME || kind == K_DIR || kind == K_GROUP || arcable;
@@ -571,6 +573,9 @@ public class ExplorerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        VoiceCall.listeners.add(callRefresh);
+        main.removeCallbacks(callTick);
+        main.post(callTick);
         main.removeCallbacks(claudeTick);
         main.postDelayed(claudeTick, 1000);
         if (!pickMode) Guncelle.checkAndPrompt(this);
@@ -615,6 +620,8 @@ public class ExplorerActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        VoiceCall.listeners.remove(callRefresh);
+        main.removeCallbacks(callTick);
         main.removeCallbacks(claudeTick);
         SharedPreferences.Editor e = prefs.edit();
         for (int i = 0; i < 2; i++) {
@@ -784,7 +791,67 @@ public class ExplorerActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_MIC) {
+            FtpFs.Server s = pendingCall;
+            pendingCall = null;
+            if (s != null && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                startCall(s);
+            } else if (s != null) {
+                toast("Sesli görüşme için mikrofon izni gerekli");
+            }
+            return;
+        }
         refreshRoots();
+    }
+
+    private static final int REQ_MIC = 7301;
+    private FtpFs.Server pendingCall;
+    private LinearLayout callBar;
+    private TextView callText;
+    private final Runnable callRefresh = () -> {
+        main.removeCallbacks(callTick);
+        main.post(callTick);
+    };
+    private final Runnable callTick = new Runnable() {
+        @Override
+        public void run() {
+            updateCallBar();
+            VoiceCall v = VoiceCall.cur;
+            if (v != null && v.state != VoiceCall.State.BITTI) main.postDelayed(this, 1000);
+        }
+    };
+
+    /** Bağlı telefonu sesli arar (isteğe bağlı; "Sesli" düğmesi). */
+    private void startCall(FtpFs.Server s) {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingCall = s;
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        if (VoiceCall.busy()) {
+            startActivity(new Intent(this, CallActivity.class));
+            return;
+        }
+        String host = s.host.trim();
+        if (!host.replaceFirst("^https?://", "").contains(":")) host += ":" + (s.port > 0 ? s.port : 8080);
+        WifiShare.appContext = getApplicationContext();
+        VoiceCall.call(this, s.name, host, s.pass, deviceName());
+        startActivity(new Intent(this, CallActivity.class));
+        main.removeCallbacks(callTick);
+        main.post(callTick);
+    }
+
+    /** Görüşme sürerken dosya listesinin altındaki çubuk. */
+    private void updateCallBar() {
+        if (callBar == null) return;
+        VoiceCall v = VoiceCall.cur;
+        boolean show = v != null && v.state != VoiceCall.State.BITTI && v.state != VoiceCall.State.GELEN;
+        callBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        String st = v.state == VoiceCall.State.SURUYOR ? v.duration()
+                : L.t(v.state == VoiceCall.State.ARANIYOR ? "Aranıyor…" : "Bağlanıyor…");
+        callText.setText(v.peer + "   " + st + (v.muted ? "   •  " + L.t("mikrofon kapalı") : ""));
     }
 
     // ---------------------------------------------------------------- arayüz iskeleti
@@ -937,6 +1004,49 @@ public class ExplorerActivity extends Activity {
         body.addView(colWrap, new FrameLayout.LayoutParams(dp(60),
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
         rootView.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        // Sesli görüşme çubuğu
+        callBar = new LinearLayout(this);
+        callBar.setGravity(Gravity.CENTER_VERTICAL);
+        callBar.setBackground(round(SURF, Theme.OUTLINE, dp(1), 0));
+        callBar.setPadding(dp(14), dp(6), dp(8), dp(6));
+        callBar.setVisibility(View.GONE);
+        ImageView cIc = iconView(R.drawable.ic_stat_call, 22);
+        cIc.setColorFilter(Theme.ACCENT);
+        callBar.addView(cIc);
+        callText = label("", 14, TEXT);
+        callText.setSingleLine(true);
+        callText.setPadding(dp(12), 0, dp(8), 0);
+        callBar.addView(callText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        ImageView cMic = iconView(R.drawable.ic_c_mic, 22);
+        cMic.setColorFilter(TEXT);
+        cMic.setPadding(dp(8), dp(8), dp(8), dp(8));
+        cMic.setOnClickListener(v -> {
+            VoiceCall c = VoiceCall.cur;
+            if (c != null) c.setMuted(!c.muted);
+        });
+        callBar.addView(cMic, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        ImageView cSpk = iconView(R.drawable.ic_c_speaker, 22);
+        cSpk.setColorFilter(TEXT);
+        cSpk.setPadding(dp(8), dp(8), dp(8), dp(8));
+        cSpk.setOnClickListener(v -> {
+            VoiceCall c = VoiceCall.cur;
+            if (c != null) c.setSpeaker(!c.speaker);
+        });
+        callBar.addView(cSpk, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        ImageView cEnd = iconView(R.drawable.ic_stat_call, 22);
+        cEnd.setColorFilter(0xFFFFFFFF);
+        cEnd.setBackground(round(0xFFC62828, 0, 0, dp(18)));
+        cEnd.setPadding(dp(8), dp(8), dp(8), dp(8));
+        cEnd.setOnClickListener(v -> {
+            VoiceCall c = VoiceCall.cur;
+            if (c != null) c.hangup();
+        });
+        LinearLayout.LayoutParams cep = new LinearLayout.LayoutParams(dp(38), dp(38));
+        cep.leftMargin = dp(6);
+        callBar.addView(cEnd, cep);
+        callText.setOnClickListener(v -> startActivity(new Intent(this, CallActivity.class)));
+        rootView.addView(callBar);
 
         // Alt işlem çubuğu
         statusBar = new LinearLayout(this);
@@ -1930,6 +2040,7 @@ public class ExplorerActivity extends Activity {
         final ProgressBar bar;
         final ImageView check;
         final android.widget.Switch toggle;
+        final TextView callBtn;
         final LinearLayout counts;
         final TextView countDirs;
         final TextView countFiles;
@@ -2032,6 +2143,21 @@ public class ExplorerActivity extends Activity {
             bp.topMargin = dp(4);
             right.addView(bar, bp);
             card.addView(right);
+
+            callBtn = label("Sesli", 13, 0xFFFFFFFF);
+            callBtn.setGravity(Gravity.CENTER);
+            callBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+            callBtn.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_stat_call, 0, 0, 0);
+            callBtn.setCompoundDrawablePadding(dp(5));
+            callBtn.setBackground(round(0xFF2E7D32, 0, 0, dp(16)));
+            callBtn.setVisibility(View.GONE);
+            LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            cbp.leftMargin = dp(8);
+            card.addView(callBtn, cbp);
+            callBtn.setOnClickListener(v -> {
+                if (node != null && node.onCall != null) node.onCall.run();
+            });
 
             toggle = new android.widget.Switch(ExplorerActivity.this);
             toggle.setVisibility(View.GONE);
@@ -2172,6 +2298,7 @@ public class ExplorerActivity extends Activity {
                 bar.setVisibility(View.GONE);
             }
 
+            callBtn.setVisibility(n.onCall != null ? View.VISIBLE : View.GONE);
             if (n.toggle != null) {
                 toggle.setVisibility(View.VISIBLE);
                 if (toggle.isChecked() != n.toggle) toggle.setChecked(n.toggle);
@@ -6575,6 +6702,7 @@ public class ExplorerActivity extends Activity {
             t.sub = s.type.equals("wifi") ? s.host : (s.type.equals("smb") ? "" : s.type.toUpperCase(Locale.ROOT) + "  ")
                     + (s.user.isEmpty() || s.user.equals("anonymous") || s.user.equals("guest") ? "" : s.user + "@")
                     + s.host + s.path;
+            if (s.type.equals("wifi")) t.onCall = () -> startCall(s);
             t.onLong = () -> new L.Builder(this).setTitle(s.name)
                     .setItems(new String[]{"Düzenle", "Sil"}, (d, w) -> {
                         if (w == 0) {
@@ -7222,6 +7350,7 @@ public class ExplorerActivity extends Activity {
             prefs.edit().putString("wifi_code", wifiCode).apply();
         }
         try {
+            WifiShare.appContext = getApplicationContext();
             wifi = WifiShare.start(internal.rootFile(), wifiCode);
             wifi.pairAsk = this::askPair;
             registerNsd(wifi.port);

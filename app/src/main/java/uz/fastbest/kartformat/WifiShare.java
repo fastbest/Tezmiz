@@ -1,5 +1,7 @@
 package uz.fastbest.kartformat;
 
+import android.content.Context;
+
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -35,6 +37,19 @@ final class WifiShare extends NanoHTTPD {
     }
 
     volatile PairAsk pairAsk;
+    /** Gelen sesli aramayı göstermek için. */
+    static volatile Context appContext;
+    private static final Response.IStatus BUSY = new Response.IStatus() {
+        @Override
+        public String getDescription() {
+            return "486 Busy Here";
+        }
+
+        @Override
+        public int getRequestStatus() {
+            return 486;
+        }
+    };
 
     private WifiShare(int port, File root, String code) {
         super(port);
@@ -144,6 +159,25 @@ final class WifiShare extends NanoHTTPD {
                         + "<input name=k inputmode=numeric autofocus> <button>Gir</button></form>");
             }
             String uri = s.getUri();
+            if (uri.equals("/call")) {
+                // Sesli görüşme: arayan, ses kapısını bildirir
+                int port;
+                try {
+                    port = Integer.parseInt(parms.get("port"));
+                } catch (RuntimeException e) {
+                    return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "port");
+                }
+                String who = parms.get("n");
+                Context c = appContext;
+                if (c == null || !VoiceCall.incoming(c, who == null ? "Telefon" : who, s.getRemoteIpAddress(), port)) {
+                    return newFixedLengthResponse(BUSY, "text/plain", "meşgul");
+                }
+                return newFixedLengthResponse(Response.Status.OK, "text/plain", "caliyor");
+            }
+            if (uri.equals("/callend")) {
+                VoiceCall.remoteCancel(s.getRemoteIpAddress());
+                return newFixedLengthResponse(Response.Status.OK, "text/plain", "ok");
+            }
             Response r;
             if (uri.equals("/get")) {
                 r = download(parms.get("p"));
