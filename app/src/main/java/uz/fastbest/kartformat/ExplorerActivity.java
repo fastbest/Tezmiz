@@ -809,8 +809,8 @@ public class ExplorerActivity extends Activity {
     private LinearLayout callBar;
     private TextView callText;
     private final Runnable callRefresh = () -> {
-        main.removeCallbacks(callTick);
-        main.post(callTick);
+        main.removeCallbacks(this.callTick);
+        main.post(this.callTick);
     };
     private final Runnable callTick = new Runnable() {
         @Override
