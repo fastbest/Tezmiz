@@ -30,7 +30,7 @@ namespace Gravity
         {
             AutoScaleMode = AutoScaleMode.None; Text = "Gravity Manager"; BackColor = Tema.Cubuk; DoubleBuffered = true; ResizeRedraw = true; KeyPreview = true;
             Icon = Icon.ExtractAssociatedIcon(typeof(AnaForm).Assembly.Location); StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(Tema.D(640), Tema.D(420));
-            var ea = Screen.PrimaryScreen.WorkingArea; Size = new Size(Math.Min(ea.Width, Tema.D(1180)), Math.Min(ea.Height, Tema.D(740)));
+            var ea = Screen.PrimaryScreen.WorkingArea; Size = new Size(Math.Min(ea.Width, Tema.D(1180)), Math.Min(ea.Height, Tema.D(740))); normalBoy = Size;
             if (Ayar.Acik("buyuk", ea.Width <= 1100)) WindowState = FormWindowState.Maximized;
             foreach (var p in P)
             {
@@ -53,8 +53,15 @@ namespace Gravity
         Rectangle UstD(int i) { int g = Tema.D(42); return new Rectangle(ClientSize.Width - g * (6 - i), 0, g, Ust_); }
         int UstBul(Point p) { for (int i = 0; i < 6; i++) if (UstD(i).Contains(p)) return i; return -1; }
 
-        // Başlık çubuğu olmadığı için WinForms'un boy hesabından düşülür (yoksa pencere her küçültmede büyür)
-        protected override Size SizeFromClientSize(Size c) { var s = base.SizeFromClientSize(c); s.Height -= GetSystemMetrics(4) + GetSystemMetrics(33) + GetSystemMetrics(92); return s; }
+        // WinForms küçültme/büyütmeden dönerken boya başlık çubuğu ekler; bizde başlık olmadığı için son normal boy geri verilir
+        Size normalBoy; FormWindowState sonDurum = FormWindowState.Normal; bool boyDuzelt;
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e); if (!IsHandleCreated || boyDuzelt) return; var d = WindowState;
+            if (d != FormWindowState.Normal) { sonDurum = d; return; }
+            if (sonDurum == FormWindowState.Normal) { normalBoy = Size; return; }
+            boyDuzelt = true; BeginInvoke(new Action(() => { if (WindowState == FormWindowState.Normal) { if (!normalBoy.IsEmpty) Size = normalBoy; sonDurum = FormWindowState.Normal; } boyDuzelt = false; }));
+        }
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Tema.KoyuBaslik(Handle); SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); }
         protected override void WndProc(ref Message m)
         {
