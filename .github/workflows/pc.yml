@@ -29,6 +29,12 @@ jobs:
         with:
           name: deneme-sonuc
           path: sonuc
+      - name: Ekran görüntülerini geçici dala koy
+        if: always() && github.ref == 'refs/heads/pc-surumu'
+        shell: bash
+        run: |
+          cd sonuc && git init -q -b g && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm goruntu
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" g:pc-goruntu
       - name: Asıl programı derle
         run: |
           Remove-Item -Recurse -Force pc/obj, pc/bin -ErrorAction SilentlyContinue

@@ -53,6 +53,8 @@ namespace Gravity
         Rectangle UstD(int i) { int g = Tema.D(42); return new Rectangle(ClientSize.Width - g * (6 - i), 0, g, Ust_); }
         int UstBul(Point p) { for (int i = 0; i < 6; i++) if (UstD(i).Contains(p)) return i; return -1; }
 
+        // Başlık çubuğu olmadığı için WinForms'un boy hesabından düşülür (yoksa pencere her küçültmede büyür)
+        protected override Size SizeFromClientSize(Size c) { var s = base.SizeFromClientSize(c); s.Height -= GetSystemMetrics(4) + GetSystemMetrics(33) + GetSystemMetrics(92); return s; }
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Tema.KoyuBaslik(Handle); SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x37); }
         protected override void WndProc(ref Message m)
         {

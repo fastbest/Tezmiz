@@ -30,7 +30,7 @@ namespace Gravity
         static string k0;
         static void Cekirdek()
         {
-            string k = k0 = Path.Combine(Path.GetTempPath(), "gm-" + Guid.NewGuid().ToString("N").Substring(0, 6)); var h = IntPtr.Zero; Action<float> il = f => { }; var t = CancellationToken.None;
+            string k = k0 = Path.Combine(@"C:\", "gm-" + Guid.NewGuid().ToString("N").Substring(0, 6)); var h = IntPtr.Zero; Action<float> il = f => { }; var t = CancellationToken.None;
             Yaz(k + @"\a\şiir ğü.txt", "merhaba"); Yaz(k + @"\a\alt\iki.txt", "iki"); Yaz(k + @"\a\dosya10.txt", "x"); Yaz(k + @"\a\dosya2.txt", "xyz"); Directory.CreateDirectory(k + @"\a\boş"); Directory.CreateDirectory(k + @"\b");
             var l = Listele.Oku(k + @"\a", false); Listele.Sirala(l, "ad", false, true);
             T("sıralama: klasör önce, sayı sırası", string.Join(",", l.Select(x => x.Ad)) == "alt,boş,dosya2.txt,dosya10.txt,şiir ğü.txt", string.Join(",", l.Select(x => x.Ad)));
