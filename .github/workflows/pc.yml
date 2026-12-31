@@ -1,0 +1,50 @@
+name: PC sürümünü derle
+
+on:
+  push:
+    branches: [main, pc-surumu]
+    paths: ['pc/**', '.github/workflows/pc.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Denemeli derle
+        run: dotnet build pc/GravityManager.csproj -c Release -p:Testli=true -o deneme
+      - name: Denemeleri çalıştır
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $p = Start-Process deneme/GravityManager.exe -ArgumentList sonuc -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); "ZAMAN ASIMI" }
+          Get-Content sonuc/sonuc.txt -Encoding UTF8
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deneme-sonuc
+          path: sonuc
+      - name: Asıl programı derle
+        run: |
+          Remove-Item -Recurse -Force pc/obj, pc/bin -ErrorAction SilentlyContinue
+          dotnet build pc/GravityManager.csproj -c Release -o cikti
+          Copy-Item cikti/GravityManager.exe GravityManagerPC.exe
+          (Get-FileHash GravityManagerPC.exe -Algorithm SHA256).Hash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GravityManagerPC
+          path: GravityManagerPC.exe
+      - name: Yayınla
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-latest
+          target_commitish: ${{ github.sha }}
+          name: Gravity Manager PC (Windows)
+          files: GravityManagerPC.exe
+          make_latest: false
