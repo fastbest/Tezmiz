@@ -314,7 +314,7 @@ namespace Gravity
                     {
                         try
                         {
-                            s = new Soru("Bağlantı isteği"); s.Yazi("\"" + kim + "\" bu bilgisayarda paylaşılan klasörlere erişmek istiyor. İzin verilsin mi?"); s.Yazi(Paylasilan(), true); var c = s.Onay("Bu telefona hep izin ver (bir daha sorma)", true); s.Tamamla("İzin ver", "Reddet");
+                            s = new Soru("Bağlantı isteği"); s.Yazi("\"" + kim + "\" bu bilgisayarda paylaşılan klasörlere erişmek istiyor. İzin verilsin mi?"); s.Yazi(Paylasilan(), true); var c = s.Onay("Bu telefona hep izin ver (bir daha sorma)", false); s.Tamamla("İzin ver", "Reddet");
                             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); ok = s.ShowDialog(this) == DialogResult.OK; hep = c.Checked;
                         }
                         finally { try { bitti.Set(); } catch (ObjectDisposedException) { } }
