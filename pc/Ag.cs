@@ -58,7 +58,7 @@ namespace Gravity
         public static void Sil(string p)
         {
             string y = Yazilir(p, "bu silinemez"), h = null; if (!File.Exists(y) && !Directory.Exists(y)) throw new IOException("bulunamadı");
-            var t = new Thread(() => { try { h = Islem.Sil(IntPtr.Zero, new[] { y }, true); } catch (Exception e) { h = e.Message; } }); t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(); if (h != null) throw new IOException("silinemedi");
+            var t = new Thread(() => { try { h = Islem.Sil(IntPtr.Zero, new[] { y }, true); } catch (Exception e) { h = e.Message; } }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start(); if (!t.Join(90000)) throw new IOException("silme çok uzun sürdü"); if (h != null) throw new IOException("silinemedi");
         }
         public static void Tasi(string p, string hedef)
         {

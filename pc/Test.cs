@@ -56,12 +56,16 @@ namespace Gravity
             if (cn != null) { Islem.GeriYukle(new[] { cn.Yol }); Bekle(5000, () => File.Exists(cs)); T("çöpten geri yükle", File.Exists(cs) && File.ReadAllText(cs) == "geri gel"); }
             Ayar.Klasor = k + @"\ayar"; Ayar.Yaz("x", "a=b"); Ayar.Yaz("y", new[] { "1", "2" }); Ayar.Yukle(); T("ayarlar kalıcı", Ayar.Al("x") == "a=b" && Ayar.Liste("y").Count == 2);
         }
-        static string Al(string url, string kip = "GET", byte[] g = null, string aralik = null)
+        /// Pencere iş parçacığı beklerken de cevap versin (gerçek programdaki gibi).
+        static string Arkada(Func<string> f) { string c = null; Exception h = null; var t = new Thread(() => { try { c = f(); } catch (Exception e) { h = e; } }) { IsBackground = true }; t.Start(); while (t.IsAlive) { Application.DoEvents(); Thread.Sleep(5); } if (h != null) throw new Exception(h.Message, h); return c; }
+        static string Al(string url, string kip = "GET", byte[] g = null, string aralik = null) { return Arkada(() => Al_(url, kip, g, aralik)); }
+        static string Ftp(string url, string kip, string parola, byte[] g = null, string yeni = null) { return Arkada(() => Ftp_(url, kip, parola, g, yeni)); }
+        static string Al_(string url, string kip, byte[] g, string aralik)
         {
             var w = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url); w.Method = kip; w.Timeout = 15000; w.AllowAutoRedirect = false; w.Proxy = null; if (aralik != null) w.AddRange(2, 3); if (g != null) { w.ContentLength = g.Length; using (var s = w.GetRequestStream()) s.Write(g, 0, g.Length); }
             try { using (var r = (System.Net.HttpWebResponse)w.GetResponse()) using (var o = new StreamReader(r.GetResponseStream())) return (int)r.StatusCode + "|" + o.ReadToEnd(); } catch (System.Net.WebException e) when (e.Response != null) { using (var o = new StreamReader(e.Response.GetResponseStream())) return (int)((System.Net.HttpWebResponse)e.Response).StatusCode + "|" + o.ReadToEnd(); }
         }
-        static string Ftp(string url, string kip, string parola, byte[] g = null, string yeni = null)
+        static string Ftp_(string url, string kip, string parola, byte[] g, string yeni)
         {
             var w = (System.Net.FtpWebRequest)System.Net.WebRequest.Create(url); w.Method = kip; w.Credentials = new System.Net.NetworkCredential("kart", parola); w.UsePassive = true; w.KeepAlive = false; w.Proxy = null; w.Timeout = 15000; if (yeni != null) w.RenameTo = yeni; if (g != null) using (var s = w.GetRequestStream()) s.Write(g, 0, g.Length);
             try { using (var r = (System.Net.FtpWebResponse)w.GetResponse()) using (var o = new StreamReader(r.GetResponseStream())) return o.ReadToEnd(); } catch (System.Net.WebException e) { return "HATA " + (int)((System.Net.FtpWebResponse)e.Response).StatusCode; }
