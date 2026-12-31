@@ -67,8 +67,8 @@ namespace Gravity
         }
         static string Ftp_(string url, string kip, string parola, byte[] g, string yeni)
         {
-            var w = (System.Net.FtpWebRequest)System.Net.WebRequest.Create(url); w.Method = kip; w.Credentials = new System.Net.NetworkCredential("kart", parola); w.UsePassive = true; w.KeepAlive = false; w.Proxy = null; w.Timeout = 15000; if (yeni != null) w.RenameTo = yeni; if (g != null) using (var s = w.GetRequestStream()) s.Write(g, 0, g.Length);
-            try { using (var r = (System.Net.FtpWebResponse)w.GetResponse()) using (var o = new StreamReader(r.GetResponseStream())) return o.ReadToEnd(); } catch (System.Net.WebException e) { return "HATA " + (int)((System.Net.FtpWebResponse)e.Response).StatusCode; }
+            var w = (System.Net.FtpWebRequest)System.Net.WebRequest.Create(url); w.Method = kip; w.Credentials = new System.Net.NetworkCredential("kart", parola); w.UsePassive = true; w.KeepAlive = false; w.Proxy = null; w.Timeout = 15000; if (yeni != null) w.RenameTo = yeni; 
+            try { if (g != null) using (var s = w.GetRequestStream()) s.Write(g, 0, g.Length); using (var r = (System.Net.FtpWebResponse)w.GetResponse()) using (var o = new StreamReader(r.GetResponseStream())) return o.ReadToEnd(); } catch (System.Net.WebException e) { return "HATA " + (int)((System.Net.FtpWebResponse)e.Response).StatusCode; }
         }
         static void Ag()
         {
@@ -97,10 +97,11 @@ namespace Gravity
         {
             try
             {
-                using (var c = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Parse(AgBilgi.Adres()), 0)))
+                using (var c = new System.Net.Sockets.UdpClient { ExclusiveAddressUse = false })
                 {
-                    var b = new List<byte> { 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 }; foreach (var x in new[] { "_hujjatboss", "_tcp", "local" }) { b.Add((byte)x.Length); b.AddRange(System.Text.Encoding.ASCII.GetBytes(x)); } b.AddRange(new byte[] { 0, 0, 12, 0, 1 });
-                    c.Client.ReceiveTimeout = 4000; c.Send(b.ToArray(), b.Count, "224.0.0.251", 5353); System.Net.IPEndPoint e = null; var g = c.Receive(ref e); return g.Length + " bayt, " + (System.Text.Encoding.ASCII.GetString(g).IndexOf(Environment.MachineName, StringComparison.OrdinalIgnoreCase) >= 0 ? "bilgisayar bulundu" : "ad yok");
+                    c.Client.SetSocketOption(System.Net.Sockets.SocketOptionLevel.Socket, System.Net.Sockets.SocketOptionName.ReuseAddress, true); c.Client.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Any, 5353)); c.JoinMulticastGroup(System.Net.IPAddress.Parse("224.0.0.251"), System.Net.IPAddress.Parse(AgBilgi.Adres()));
+                    var b = new List<byte> { 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 }; foreach (var x in new[] { "_hujjatboss", "_tcp", "local" }) { b.Add((byte)x.Length); b.AddRange(System.Text.Encoding.ASCII.GetBytes(x)); } b.AddRange(new byte[] { 0, 0, 12, 0, 1 });
+                    c.Client.ReceiveTimeout = 4000; c.Send(b.ToArray(), b.Count, "224.0.0.251", 5353); System.Net.IPEndPoint e = null; var son = DateTime.UtcNow.AddSeconds(6); int say = 0; while (DateTime.UtcNow < son) { var g = c.Receive(ref e); say++; if (g.Length > 2 && (g[2] & 0x80) != 0 && System.Text.Encoding.ASCII.GetString(g).IndexOf(Environment.MachineName, StringComparison.OrdinalIgnoreCase) >= 0) return "bilgisayar bulundu (" + e + ", " + g.Length + " bayt)"; } return say + " paket geldi, cevap yok";
                 }
             }
             catch (Exception e) { return e.Message; }
