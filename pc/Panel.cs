@@ -83,7 +83,7 @@ namespace Gravity
             e(PC, "Bu bilgisayar"); if (y == PC) return l;
             string sis = null; if (y.StartsWith(SIS)) { sis = y; y = y.Substring(SIS.Length); }
             for (string p = y; p != null; p = Path.GetDirectoryName(p)) l.Insert(1, new KeyValuePair<string, string>(p, Kabuk.Ad(p, p)));
-            if (sis != null) e(sis, "Windows sistem klasörleri");
+            if (sis != null) e(sis, "Windows (sistem)");
             return l;
         }
 

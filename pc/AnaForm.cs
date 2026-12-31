@@ -14,7 +14,7 @@ namespace Gravity
 {
     sealed class AnaForm : Form
     {
-        public const string Surum = "2.1.0";
+        public const string Surum = "2.1.1";
         public readonly Panel[] P = { new Panel(0), new Panel(1) };
         readonly Serit serit = new Serit(); readonly Durum durum = new Durum(); readonly SolMenu sol = new SolMenu(); int etkin; bool mesgul; CancellationTokenSource iptal;
         DateTime sonYenile = DateTime.UtcNow; readonly System.Windows.Forms.Timer aygit = new System.Windows.Forms.Timer { Interval = 800 };

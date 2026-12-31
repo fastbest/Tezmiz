@@ -107,14 +107,14 @@ namespace Gravity
         public static bool SistemMi(string yol)
         {
             yol = yol.TrimEnd('\\'); string ust = Path.GetDirectoryName(yol), ad = Path.GetFileName(yol); if (!string.Equals(ust, SistemDisk, StringComparison.OrdinalIgnoreCase)) return false;
-            return sistem.Contains(ad) || ad.StartsWith("$") || ad.StartsWith("found.", StringComparison.OrdinalIgnoreCase);
+            return sistem.Contains(ad) || ad.StartsWith("$") || ad.StartsWith("found.", StringComparison.OrdinalIgnoreCase) || System.Text.RegularExpressions.Regex.IsMatch(ad, @"^DUMP[0-9a-f]{4}\.tmp$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         }
         /// Sistem öğelerini listeden çıkarıp en alta tek satır olarak koyar.
         public static List<Dugum> Ayir(string yer, List<Dugum> l)
         {
             if (!string.Equals(yer, SistemDisk, StringComparison.OrdinalIgnoreCase) || !Ayar.Acik("sistemAyir", true)) return l;
             var s = l.Where(x => SistemMi(x.Yol)).ToList(); if (s.Count == 0) return l; l = l.Except(s).ToList();
-            l.Add(new Dugum { Tur = Tur.Grup, Yol = Panel.SIS + yer, Ad = "Windows sistem klasörleri", KlasorSay = s.Count(x => x.KlasorMu), DosyaSay = s.Count(x => !x.KlasorMu), Boyut = s.Where(x => !x.KlasorMu).Sum(x => x.Boyut), Tarih = s.Max(x => x.Tarih), Alt = s.Where(x => x.KlasorMu).Select(x => x.Yol).ToArray() });
+            l.Add(new Dugum { Tur = Tur.Grup, Yol = Panel.SIS + yer, Ad = "Windows (sistem)", KlasorSay = s.Count(x => x.KlasorMu), DosyaSay = s.Count(x => !x.KlasorMu), Boyut = s.Where(x => !x.KlasorMu).Sum(x => x.Boyut), Tarih = s.Max(x => x.Tarih), Alt = s.Where(x => x.KlasorMu).Select(x => x.Yol).ToArray() });
             return l;
         }
 
