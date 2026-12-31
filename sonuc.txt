@@ -1,0 +1,91 @@
+TAMAM  sıralama: klasör önce, sayı sırası
+TAMAM  kopyala
+TAMAM  aynı klasöre kopya üzerine yazmaz
+TAMAM  kendi içine kopyalama engeli
+TAMAM  benzer adlı klasör engellenmez
+TAMAM  taşı
+TAMAM  ad değiştir
+TAMAM  yalnız harf büyüklüğü
+TAMAM  var olan ada engel
+TAMAM  geçersiz ad
+TAMAM  toplu ad kalıbı
+TAMAM  zip yap
+TAMAM  zip aç: Türkçe ad ve boş klasör
+TAMAM  kötü zip dışarı yazamaz
+TAMAM  iptal yarım dosya bırakmaz
+TAMAM  hash
+TAMAM  ara
+TAMAM  ara sınırı
+TAMAM  korunan yerler
+TAMAM  klasör boyutu
+TAMAM  sil: çöp kutusuna
+TAMAM  çöp kutusunda görünüyor
+TAMAM  çöpten geri yükle
+TAMAM  ayarlar kalıcı
+TAMAM  paylaşılabilir yer
+TAMAM  wifi: tanışma
+TAMAM  wifi: izin reddi
+TAMAM  wifi: izin verince kod
+TAMAM  wifi: kodsuz liste yok
+TAMAM  wifi: kök
+TAMAM  wifi: liste, gizli dosya yok
+TAMAM  wifi: indir
+TAMAM  wifi: parça indir
+TAMAM  wifi: dışarı çıkılamaz
+TAMAM  wifi: paylaşılmayan kök yok
+TAMAM  wifi: gönder (Türkçe ad)
+TAMAM  wifi: aynı ad üzerine yazmaz
+TAMAM  wifi: kötü ad
+TAMAM  wifi: yarım kalan iz bırakmaz
+TAMAM  wifi: klasör yap
+TAMAM  wifi: taşı
+TAMAM  wifi: sil çöpe gider
+TAMAM  wifi: paylaşım kökü silinemez
+TAMAM  wifi: tarayıcı sayfası
+TAMAM  wifi: sesli arama meşgul
+BİLGİ  ağda duyuru durumu: 0  adres: 10.1.0.131
+BİLGİ  mDNS cevabı: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond
+TAMAM  wifi: çok yanlış kod engellenir
+TAMAM  wifi: kapanınca erişim yok
+TAMAM  ftp: yanlış parola
+TAMAM  ftp: kök
+TAMAM  ftp: gönder
+TAMAM  ftp: liste
+TAMAM  ftp: boyut
+TAMAM  ftp: indir
+TAMAM  ftp: ad değiştir
+TAMAM  ftp: sil
+TAMAM  ftp: klasör
+TAMAM  ftp: dışarı çıkılamaz
+TAMAM  açılışta son klasörler
+TAMAM  Windows'un klasör adı
+TAMAM  girmeden klasör boyutu
+TAMAM  içindeki sayılar
+BİLGİ  alt | 2.9 MB  •  Toplam 0 klasör, 2 dosya | Değiştirme: 31.12.2026 13:42  •  Oluşturma: 31.12.2026 13:42
+TAMAM  küçült / geri aç boyutu bozmaz
+TAMAM  klasöre gir
+TAMAM  geri: çıkılan klasör seçili
+TAMAM  ileri
+TAMAM  yukarı
+TAMAM  boyuta göre: en büyük klasör üstte
+TAMAM  ada göre
+TAMAM  silinen dosya kendiliğinden listeden düşer
+TAMAM  pano ile kopyala-yapıştır
+TAMAM  sürükleyip taşıma
+TAMAM  arama sonucu
+TAMAM  aramadan geri
+TAMAM  bu bilgisayar: diskler
+TAMAM  sistem klasörleri tek satırda, en altta
+TAMAM  sıralama değişse de en altta
+TAMAM  tümünü seç sistem satırını almaz
+TAMAM  sistem satırı açılır
+TAMAM  Windows'tan yukarı
+TAMAM  gruptan yukarı
+TAMAM  çökme kaydı sistemden sayılır
+TAMAM  ayrı tutulan yer hâlâ korunuyor
+BİLGİ  System32 (4656 öğe) 48 ms
+TAMAM  wifi açıldı, pencere kapanınca çalışıyor
+TAMAM  istek penceresi kapanınca izin yok
+TAMAM  arayüzde hata yok
+TAMAM  kapanış klasörü kaydeder
+HEPSİ TAMAM
