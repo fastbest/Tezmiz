@@ -140,7 +140,7 @@ namespace Gravity
         Rectangle AdresD => new Rectangle(Tema.D(98), Tema.D(5), Math.Max(1, Width - Tema.D(104)), Tema.D(30));
         List<KeyValuePair<Rectangle, KeyValuePair<string, string>>> KirintiD()
         {
-            var r = AdresD; int g = Tema.D(16), bos = r.Width - Tema.D(30); var l = new List<KeyValuePair<Rectangle, KeyValuePair<string, string>>>(); var en = kirinti.Select(k => TextRenderer.MeasureText(k.Value, Tema.F(13.5f), Size.Empty, Tema.Tek).Width + Tema.D(10)).ToList();
+            var r = AdresD; int g = Tema.D(16), bos = r.Width - Tema.D(30); var l = new List<KeyValuePair<Rectangle, KeyValuePair<string, string>>>(); var en = kirinti.Select(k => Tema.En(k.Value, Tema.F(13.5f)) + Tema.D(10)).ToList();
             int b = kirinti.Count - 1, top = b >= 0 ? en[b] : 0; while (b > 0 && top + en[b - 1] + g <= bos) { b--; top += en[b] + g; }
             int x = r.X + Tema.D(6); for (int i = Math.Max(0, b); i < kirinti.Count; i++) { int w = Math.Min(en[i], r.Right - x - Tema.D(4)); l.Add(new KeyValuePair<Rectangle, KeyValuePair<string, string>>(new Rectangle(x, r.Y + 1, w, r.Height - 2), kirinti[i])); x += w + g; }
             return l;
@@ -366,7 +366,7 @@ namespace Gravity
                 if (ac || i == uzeri && s.Yer != null) using (var b = new SolidBrush(ac ? Tema.Secili : Tema.Alan)) g.FillRectangle(b, s.R); if (ac) using (var b = new SolidBrush(Tema.Vurgu)) g.FillRectangle(b, 0, y, Tema.D(3), h);
                 int x = Tema.D(s.Bas ? 10 : 24), ib = Tema.D(18), sag = Tema.D(8); var r = new Rectangle(x, y + (Tema.D(28) - ib) / 2, ib, ib); g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 if (s.Ikon != null) g.DrawImage(s.Ikon, r); else if (s.Simge != null) g.DrawImageUnscaled(Tema.Simge(s.Simge, 18), r.Location); x += ib + Tema.D(7);
-                if (s.Sik && boy) { string yol = s.Yer; Boyutlar.Iste(yol, () => true); string t = Panel.BoyutYaz(s.N); int tg = TextRenderer.MeasureText(t, Tema.F(12), Size.Empty, Tema.Tek).Width; Tema.Yaz(g, t, Tema.F(12), new Rectangle(w - tg - sag, y, tg + 2, h), Tema.Alt); sag += tg + Tema.D(6); }
+                if (s.Sik && boy) { string yol = s.Yer; Boyutlar.Iste(yol, () => true); string t = Panel.BoyutYaz(s.N); int tg = Tema.En(t, Tema.F(12)); Tema.Yaz(g, t, Tema.F(12), new Rectangle(w - tg - sag, y, tg + 2, h), Tema.Alt); sag += tg + Tema.D(6); }
                 Tema.Yaz(g, s.Ad, Tema.F(13.5f, s.Bas), new Rectangle(x, y, w - x - sag, Tema.D(28)), Tema.Yazi);
                 if (d) { var c = new Rectangle(x, y + Tema.D(26), w - x - Tema.D(10), Tema.D(4)); float dol = s.N.Boyut > 0 ? 1f - (float)s.N.Bos / s.N.Boyut : 0; using (var b = new SolidBrush(Tema.Iz)) g.FillRectangle(b, c); c.Width = (int)(c.Width * dol); using (var b = new SolidBrush(dol > .9f ? Color.FromArgb(0xE5, 0x39, 0x35) : Tema.Vurgu)) g.FillRectangle(b, c); Tema.Yaz(g, Listele.BoyutYaz(s.N.Bos) + " boş / " + Listele.BoyutYaz(s.N.Boyut), Tema.F(11.5f), new Rectangle(x, y + Tema.D(30), w - x - Tema.D(6), Tema.D(15)), Tema.Alt); }
                 y += h;
@@ -386,7 +386,7 @@ namespace Gravity
     {
         public List<Oge> Ogeler = new List<Oge>(); int uzeri = -1; bool basili;
         public Serit() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); SetStyle(ControlStyles.Selectable, false); BackColor = Tema.Cubuk; }
-        Rectangle D(int i) { int x = Tema.D(4); for (int k = 0; ; k++) { int w = Math.Max(Tema.D(54), TextRenderer.MeasureText(Ogeler[k].Ad, Tema.F(12), Size.Empty, Tema.Tek).Width + Tema.D(16)); if (k == i) return new Rectangle(x, Tema.D(3), w, Height - Tema.D(6)); x += w; } }
+        Rectangle D(int i) { int x = Tema.D(4); for (int k = 0; ; k++) { int w = Math.Max(Tema.D(54), Tema.En(Ogeler[k].Ad, Tema.F(12)) + Tema.D(16)); if (k == i) return new Rectangle(x, Tema.D(3), w, Height - Tema.D(6)); x += w; } }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; using (var b = new SolidBrush(basili ? Tema.Iz : Color.FromArgb(0x33, 0x33, 0x33)))
@@ -409,7 +409,7 @@ namespace Gravity
         public void Ilerle(float f) { ilerle = f; Invalidate(); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.Clear(Tema.Cubuk); int b = Tema.D(12), ig = ilerle >= 0 ? Tema.D(70) : TextRenderer.MeasureText(Ipucu, Tema.F(12)).Width; if (ilerle < 0 && Width < ig * 2) ig = 0;
+            var g = e.Graphics; g.Clear(Tema.Cubuk); int b = Tema.D(12), ig = ilerle >= 0 ? Tema.D(70) : Tema.En(Ipucu, Tema.F(12)); if (ilerle < 0 && Width < ig * 2) ig = 0;
             Tema.Yaz(g, yazi, Tema.F(13), new Rectangle(b, 0, Width - ig - b * 3, Height), Tema.Yazi);
             if (ig > 0) Tema.Yaz(g, ilerle >= 0 ? "İptal" : Ipucu, ilerle >= 0 ? Tema.F(14) : Tema.F(12), new Rectangle(Width - ig - b, 0, ig, Height), ilerle >= 0 ? Color.FromArgb(0xFF, 0x7A, 0x7A) : Tema.Alt, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
             if (ilerle >= 0) using (var f = new SolidBrush(Tema.Vurgu)) g.FillRectangle(f, 0, 0, (int)(Width * Math.Min(1, ilerle)), Tema.D(3));

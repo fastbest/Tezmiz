@@ -78,6 +78,7 @@ namespace Gravity
             p.Git(Panel.PC); q.Git(Panel.COP); Bekle(4000, () => p.Oge.Count > 1); T("bu bilgisayar: diskler", p.Oge.Any(x => x.Tur == Tur.Disk && x.Boyut > 0)); f.WindowState = FormWindowState.Maximized; Bekle(2500); Cek("3-bilgisayar");
             q.Git(@"C:\"); Bekle(15000, () => q.Oge.Count > 3 && Boyutlar.Al(q.Oge.First(x => x.KlasorMu).Yol) != null); Bekle(3000); Cek("4-c-diski");
             p.Git(@"C:\Windows\System32"); var bas = DateTime.UtcNow; Bekle(15000, () => p.Oge.Count > 1000); r.Add("BİLGİ  System32 (" + p.Oge.Count + " öğe) " + (DateTime.UtcNow - bas).TotalMilliseconds.ToString("0") + " ms"); Bekle(2500); Cek("5-cok-dosya");
+            p.Git(k + @"\a"); Bekle(2000); q.Visible = false; p.SetBounds(p.Left, p.Top, 568, p.Height); p.BringToFront(); Bekle(1200); Cek("6-genis"); p.Git(Panel.PC); Bekle(1500); Cek("7-genis-pc"); p.Git(@"C:\Windows\System32"); Bekle(500);
             T("arayüzde hata yok", yak == null, "" + yak); f.Close(); T("kapanış klasörü kaydeder", Ayar.Al("yol0").EndsWith("System32", StringComparison.OrdinalIgnoreCase)); new DirectoryInfo(k + @"\a\ozel").Attributes &= ~FileAttributes.ReadOnly; Directory.Delete(k, true);
         }
     }

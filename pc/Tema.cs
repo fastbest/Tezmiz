@@ -50,6 +50,7 @@ namespace Gravity
         }
 
         public const TextFormatFlags Tek = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+        public static int En(string s, Font f) { return TextRenderer.MeasureText(s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + 2; }
         public static void Yaz(Graphics g, string s, Font f, Rectangle r, Color c, TextFormatFlags ek = TextFormatFlags.VerticalCenter)
         {
             if (r.Width > 0 && r.Height > 0) TextRenderer.DrawText(g, s, f, r, c, Tek | ek);
