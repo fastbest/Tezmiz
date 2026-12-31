@@ -344,7 +344,8 @@ namespace Gravity
     /// Soldaki menü: Hızlı erişim, Bu bilgisayar, diskler, Geri Dönüşüm Kutusu.
     sealed class SolMenu : Control
     {
-        sealed class Satir { public string Yer, Ad; public Dugum N; public bool Bas, Sik; public Rectangle R; public Bitmap Ikon; public string Simge; }
+        sealed class Satir { public string Yer, Ad; public Dugum N; public bool Bas, Sik; public Rectangle R; public Bitmap Ikon; public string Simge; public Func<bool> Acik; }
+        public Func<string, bool> AgAcik = y => false; public const string WIFI = "wifi:", FTP = "ftp:";
         List<Satir> l = new List<Satir>(); int uzeri = -1, kay; public string Yer = ""; public event Action<string> Git; public event Action<string, bool, Point> MenuIste; static readonly Isci arka = new Isci(false); int nesil;
         public SolMenu() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); SetStyle(ControlStyles.Selectable, false); BackColor = Tema.KokSatir; Boyutlar.Degisti += () => Post(Invalidate); }
         void Post(Action a) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } }
@@ -357,6 +358,7 @@ namespace Gravity
                 foreach (var n in Listele.Yollar(sik)) y.Add(new Satir { Yer = n.Yol, Ad = n.Baslik, N = n, Sik = true, Ikon = (n.Ozel ? Kabuk.Oz(n.Yol) : null) ?? Kabuk.Turu("", true).Ikon });
                 y.Add(new Satir { Yer = Panel.SON, Ad = "Son dosyalar", Simge = "clock" }); y.Add(new Satir { Bas = true, Yer = Panel.PC, Ad = "Bu bilgisayar", Simge = "sdcard" });
                 foreach (var n in Listele.Diskler()) y.Add(new Satir { Yer = n.Yol, Ad = n.Baslik, N = n, Ikon = Kabuk.Oz(n.Yol) });
+                y.Add(new Satir { Bas = true, Ad = "Telefonla paylaşım", Simge = "file_apk" }); y.Add(new Satir { Yer = WIFI, Ad = "WiFi paylaşımı", Simge = "t_wifi", Acik = () => AgAcik(WIFI) }); y.Add(new Satir { Yer = FTP, Ad = "FTP sunucusu", Simge = "ftp", Acik = () => AgAcik(FTP) });
                 y.Add(new Satir { Bas = true, Yer = Panel.COP, Ad = "Geri Dönüşüm Kutusu", Simge = "t_delete" });
                 Post(() => { if (g == nesil) { l = y; Invalidate(); } });
             });
@@ -372,6 +374,7 @@ namespace Gravity
                 int x = Tema.D(s.Bas ? 10 : 24), ib = Tema.D(18), sag = Tema.D(8); var r = new Rectangle(x, y + (Tema.D(28) - ib) / 2, ib, ib); g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 if (s.Ikon != null) g.DrawImage(s.Ikon, r); else if (s.Simge != null) g.DrawImageUnscaled(Tema.Simge(s.Simge, 18), r.Location); x += ib + Tema.D(7);
                 if (s.Sik && boy) { string yol = s.Yer; Boyutlar.Iste(yol, () => true); string t = Panel.BoyutYaz(s.N); int tg = Tema.En(t, Tema.F(12)); Tema.Yaz(g, t, Tema.F(12), new Rectangle(w - tg - sag, y, tg + 2, h), Tema.Alt); sag += tg + Tema.D(6); }
+                if (s.Acik != null) { bool ak = s.Acik(); string t = ak ? "Açık" : "Kapalı"; int tg = Tema.En(t, Tema.F(12)); Tema.Yaz(g, t, Tema.F(12, ak), new Rectangle(w - tg - sag, y, tg + 2, h), ak ? Color.FromArgb(0x66, 0xBB, 0x6A) : Tema.Alt); sag += tg + Tema.D(6); }
                 Tema.Yaz(g, s.Ad, Tema.F(13.5f, s.Bas), new Rectangle(x, y, w - x - sag, Tema.D(28)), Tema.Yazi);
                 if (d) { var c = new Rectangle(x, y + Tema.D(26), w - x - Tema.D(10), Tema.D(4)); float dol = s.N.Boyut > 0 ? 1f - (float)s.N.Bos / s.N.Boyut : 0; using (var b = new SolidBrush(Tema.Iz)) g.FillRectangle(b, c); c.Width = (int)(c.Width * dol); using (var b = new SolidBrush(dol > .9f ? Color.FromArgb(0xE5, 0x39, 0x35) : Tema.Vurgu)) g.FillRectangle(b, c); Tema.Yaz(g, Listele.BoyutYaz(s.N.Bos) + " boş / " + Listele.BoyutYaz(s.N.Boyut), Tema.F(11.5f), new Rectangle(x, y + Tema.D(30), w - x - Tema.D(6), Tema.D(15)), Tema.Alt); }
                 y += h;

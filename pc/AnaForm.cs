@@ -14,7 +14,7 @@ namespace Gravity
 {
     sealed class AnaForm : Form
     {
-        public const string Surum = "2.1.1";
+        public const string Surum = "2.2.0";
         public readonly Panel[] P = { new Panel(0), new Panel(1) };
         readonly Serit serit = new Serit(); readonly Durum durum = new Durum(); readonly SolMenu sol = new SolMenu(); int etkin; bool mesgul; CancellationTokenSource iptal;
         DateTime sonYenile = DateTime.UtcNow; readonly System.Windows.Forms.Timer aygit = new System.Windows.Forms.Timer { Interval = 800 };
@@ -34,7 +34,8 @@ namespace Gravity
                 p.Etkinlesti += () => Etkinles(q.No); p.Degisti += DurumYaz; p.DosyaAc += Ac; p.MenuIste += OgeMenusu; p.Birakildi += Birakildi;
             }
             Controls.Add(serit); Controls.Add(durum); Controls.Add(sol);
-            sol.Git += y => { A.Git(y); A.Focus(); }; sol.MenuIste += SolMenusu; durum.Iptal = () => { if (iptal != null) iptal.Cancel(); };
+            sol.AgAcik = y => y == SolMenu.WIFI ? wifi != null : ftp != null;
+            sol.Git += y => { if (y == SolMenu.WIFI) { WifiAc(); return; } if (y == SolMenu.FTP) { FtpAc(); return; } A.Git(y); A.Focus(); }; sol.MenuIste += SolMenusu; durum.Iptal = () => { if (iptal != null) iptal.Cancel(); };
             aygit.Tick += (s, e) => { aygit.Stop(); SolKur(); foreach (var p in P) if (p.Yer == Panel.PC || p.GercekMi && !Directory.Exists(p.Yer)) p.Git(Panel.PC); };
             SeritKur(); Etkinles(0);
         }
@@ -118,6 +119,8 @@ namespace Gravity
         {
             base.OnFormClosing(e);
             if (mesgul && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; durum.Yaz("Bir işlem sürüyor. Önce bitmesini bekle ya da İptal'e bas."); return; }
+            if (e.CloseReason == CloseReason.UserClosing && (wifi != null && wifi.Aktif > 0 || ftp != null && ftp.Aktif > 0) && !Soru.Sor(this, "Kapat", "Telefon şu an bağlı. Program kapanırsa paylaşım ve süren aktarım durur.", "Yine de kapat")) { e.Cancel = true; return; }
+            WifiKapat(); FtpKapat();
             for (int i = 0; i < 2; i++) { string y = P[i].Yer; Ayar.Yaz("yol" + i, P[i].GercekMi ? y : Panel.PC); }
             if (WindowState != FormWindowState.Minimized) Ayar.Yaz("buyuk", WindowState == FormWindowState.Maximized);
         }
@@ -261,6 +264,70 @@ namespace Gravity
         void GeriYukle(List<Dugum> l) { var y = l.Select(x => x.Yol).ToList(); Calistir("Geri yükleniyor", (i, t) => { int c = Islem.GeriYukle(y); Thread.Sleep(400); return c + " öğe eski yerine döndü"; }, () => Degisen(l.Select(x => x.Yer)), false); }
         void CopBosalt() { var w = Handle; Calistir("Çöp kutusu boşaltılıyor", (i, t) => { int r = Islem.SHEmptyRecycleBin(w, null, 0); return r == 0 ? "Çöp kutusu boşaltıldı" : null; }, null, false); }
 
+        // ---------------------------------------------------------------- telefonla paylaşım
+
+        WifiSunucu wifi; FtpSunucu ftp; int soruluyor;
+        void AgDegisti() { AgBilgi.UyanikTut(wifi != null || ftp != null); sol.Invalidate(); }
+        void WifiKapat() { if (wifi == null) return; wifi.Durdur(); wifi = null; AgDegisti(); }
+        void FtpKapat() { if (ftp == null) return; ftp.Durdur(); ftp = null; AgDegisti(); }
+        void Olay(string s) { try { BeginInvoke(new Action(() => { if (!mesgul) durum.Yaz(s); })); } catch (InvalidOperationException) { } }
+        static string Paylasilan() { return "Paylaşılan klasörler:  " + string.Join(", ", Paylasim.Adlar) + "\n(Klasöre sağ tıklayıp ekleyebilir ya da çıkarabilirsin.)"; }
+        bool AgVar(string ad) { if (AgBilgi.Adres() != null) return true; Soru.Bilgi(this, ad, "Laptop bir ağa bağlı değil. Önce telefonla aynı WiFi'ye bağlan."); return false; }
+
+        void WifiAc()
+        {
+            const string ad = "WiFi paylaşımı"; if (!AgVar(ad)) return;
+            if (wifi == null)
+            {
+                // Kod kalıcı: eşleşmiş telefonlar her açılışta yeniden sormasın
+                string kod = Ayar.Al("wifiKod"); if (kod.Length != 6) Ayar.Yaz("wifiKod", kod = AgBilgi.RastgeleKod(100000, 1000000));
+                try { wifi = new WifiSunucu(kod, Eslestir) { Olay = Olay }; } catch (IOException e) { Soru.Bilgi(this, ad, e.Message); return; }
+                AgDegisti();
+            }
+            using (var s = new Soru("WiFi paylaşımı açık"))
+            {
+                s.Yazi("Telefonda Gravity Manager'ı aç:\nWiFi dosya paylaşımı  ›  Tara  ›  " + Environment.MachineName); s.Yazi("Başka bir cihazda tarayıcıyı açıp şu adrese git:", true);
+                s.Deger("Adres", "http://" + AgBilgi.Adres() + ":" + wifi.Port); s.Deger("Kod", wifi.Kod); s.Yazi(Paylasilan(), true); s.Yazi("Telefon ve laptop aynı WiFi'de olmalı. Windows izin sorarsa \"Erişime izin ver\" de. Program açık kaldıkça çalışır.", true);
+                s.Tamamla("Tamam", null); s.Dugme("Paylaşımı kapat", DialogResult.Abort); if (s.ShowDialog(this) == DialogResult.Abort) { WifiKapat(); durum.Yaz("WiFi paylaşımı kapatıldı"); }
+            }
+        }
+        void FtpAc()
+        {
+            const string ad = "FTP sunucusu"; if (!AgVar(ad)) return;
+            if (ftp == null) { try { ftp = new FtpSunucu(AgBilgi.RastgeleKod(100000, 1000000)) { Olay = Olay }; } catch (IOException e) { Soru.Bilgi(this, ad, e.Message); return; } AgDegisti(); }
+            using (var s = new Soru("FTP sunucusu açık"))
+            {
+                s.Yazi("Telefonda Gravity Manager › FTP › Ekle, ya da FileZilla gibi bir programla bağlan:"); s.Deger("Adres", "ftp://" + AgBilgi.Adres() + ":" + ftp.Port); s.Deger("Kullanıcı", FtpSunucu.Kullanici); s.Deger("Parola", ftp.Parola);
+                s.Yazi(Paylasilan(), true); s.Yazi("Parola her açılışta değişir. FTP şifrelenmez, yalnız güvendiğin WiFi'de kullan.", true);
+                s.Tamamla("Tamam", null); s.Dugme("Sunucuyu kapat", DialogResult.Abort); if (s.ShowDialog(this) == DialogResult.Abort) { FtpKapat(); durum.Yaz("FTP sunucusu kapatıldı"); }
+            }
+        }
+        /// Telefon "Tara" ile bulup bağlanmak istediğinde sorar (sunucu iş parçacığından çağrılır, en çok 45 saniye bekler).
+        bool Eslestir(string kim, string kimlik)
+        {
+            if (kimlik.Length >= 8 && Ayar.Liste("guvenilen").Contains(kimlik)) { Olay(kim + " bağlandı"); return true; }
+            if (Interlocked.Exchange(ref soruluyor, 1) == 1) return false; bool ok = false, hep = false; Soru s = null;
+            using (var bitti = new ManualResetEvent(false))
+                try
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        try
+                        {
+                            s = new Soru("Bağlantı isteği"); s.Yazi("\"" + kim + "\" bu bilgisayarda paylaşılan klasörlere erişmek istiyor. İzin verilsin mi?"); s.Yazi(Paylasilan(), true); var c = s.Onay("Bu telefona hep izin ver (bir daha sorma)", true); s.Tamamla("İzin ver", "Reddet");
+                            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); ok = s.ShowDialog(this) == DialogResult.OK; hep = c.Checked;
+                        }
+                        finally { try { bitti.Set(); } catch (ObjectDisposedException) { } }
+                    }));
+                    if (!bitti.WaitOne(45000)) { BeginInvoke(new Action(() => { if (s != null) s.Close(); })); bitti.WaitOne(3000); return false; }
+                    if (ok && hep && kimlik.Length >= 8 && kimlik.Length < 64 && kimlik.All(char.IsLetterOrDigit)) Invoke(new Action(() => Ayar.Yaz("guvenilen", Ayar.Liste("guvenilen").Concat(new[] { kimlik }).Distinct())));
+                    if (ok) Olay(kim + " bağlandı"); return ok;
+                }
+                catch (InvalidOperationException) { return false; }
+                finally { Interlocked.Exchange(ref soruluyor, 0); }
+        }
+        void PaylasDegistir(string y) { var l = Paylasim.Yollar(); int i = l.FindIndex(x => string.Equals(x.TrimEnd('\\'), y.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)); if (i >= 0) l.RemoveAt(i); else l.Add(y); Ayar.Yaz("paylas", l); Paylasim.Kur(); durum.Yaz(i >= 0 ? "Artık paylaşılmıyor: " + y : "Telefonla paylaşılıyor: " + y); }
+
         // ---------------------------------------------------------------- menüler
 
         List<Oge> OgeListe(Dugum n)
@@ -288,11 +355,13 @@ namespace Gravity
                 if (n.Tur == Tur.Dosya && !cok) l.Add(new Oge("c_hash", "Hash (SHA-256/MD5)", () => HashYap(n)));
             }
             if (n.KlasorMu && !cok) { bool v = Ayar.Liste("sik", VarsayilanSik()).Any(x => string.Equals(x, n.Yol, StringComparison.OrdinalIgnoreCase)); l.Add(new Oge("star", v ? "Hızlı erişimden çıkar" : "Hızlı erişime ekle", () => SikDegistir(n.Yol))); }
+            if (n.KlasorMu && !cok && Paylasim.Uygun(n.Yol)) { bool v = Paylasim.Yollar().Any(x => string.Equals(x.TrimEnd('\\'), n.Yol.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)); l.Add(new Oge("t_wifi", v ? "Telefonla paylaşımdan çıkar" : "Telefonla paylaş", () => PaylasDegistir(n.Yol))); }
             if (!cok) l.Add(new Oge("t_info", "Özellikler", () => Islem.Ozellik(Handle, n.Yol)));
             return l;
         }
         void SolMenusu(string y, bool sik, Point e)
         {
+            if (y == SolMenu.WIFI || y == SolMenu.FTP) { bool w = y == SolMenu.WIFI, a = w ? wifi != null : ftp != null; var m = new List<Oge> { new Oge(w ? "t_wifi" : "ftp", a ? "Adresi göster" : "Aç", w ? (Action)WifiAc : FtpAc) }; if (a) m.Add(new Oge("t_delete", "Kapat", w ? (Action)WifiKapat : FtpKapat)); if (w) m.Add(new Oge("t_refresh", "Kodu ve izinleri sıfırla", () => { WifiKapat(); Ayar.Yaz("wifiKod", ""); Ayar.Yaz("guvenilen", ""); durum.Yaz("Eski kod ve izinli telefonlar silindi"); })); Menuler.Goster(this, e, null, m); return; }
             var l = new List<Oge>(); for (int i = 0; i < 2; i++) { var q = P[i]; l.Add(new Oge("folder", i == 0 ? "Sol panelde aç" : "Sağ panelde aç", () => { q.Git(y); q.Focus(); })); }
             if (sik) l.Add(new Oge("star", "Hızlı erişimden çıkar", () => SikDegistir(y))); if (y == Panel.COP) l.Add(new Oge("t_delete", "Kutuyu boşalt", CopBosalt)); if (Directory.Exists(y)) l.Add(new Oge("t_info", "Özellikler", () => Islem.Ozellik(Handle, y))); Menuler.Goster(this, e, null, l);
         }
@@ -319,13 +388,13 @@ namespace Gravity
         void SayimSifirla() { foreach (var p in P) p.SayimSifirla(); }
         void Gizli() { bool g = !Ayar.Acik("gizli", false); Ayar.Yaz("gizli", g); SayimSifirla(); SeritKur(); Yenile(); durum.Yaz(g ? "Gizli dosyalar gösteriliyor" : "Gizli dosyalar gizlendi"); }
 
-        const string VarSerit = "yeni|kopya|tasi|ad|sil|zip|sirala|gizli|ara|ayar";
+        const string VarSerit = "yeni|kopya|tasi|ad|sil|zip|sirala|gizli|ara|wifi|ftp|ayar";
         Dictionary<string, Oge> Araclar()
         {
             return new Dictionary<string, Oge> {
                 { "zip", new Oge("t_zip", "ZIP yap", ZipYap) }, { "sil", new Oge("t_delete", "Sil", Sil) }, { "yeni", new Oge("c_new", "Yeni klasör", Yeni) }, { "kopya", new Oge("t_copy", "Kopyala", () => Kopyala(false)) }, { "tasi", new Oge("t_move", "Taşı", () => Kopyala(true)) },
                 { "gizli", new Oge("c_hidden", Ayar.Acik("gizli", false) ? "Gizle" : "Gizliler", Gizli) }, { "sirala", new Oge("c_sort", "Sırala", () => SiralaMenu(Cursor.Position)) }, { "ara", new Oge("search_file", "Ara", Ara) }, { "ayar", new Oge("c_settings", "Ayarlar", Ayarlar) },
-                { "ust", new Oge("t_up", "Üst klasör", () => A.Yukari()) }, { "ad", new Oge("t_rename", "Ad değiştir", AdDegistir) }, { "tumu", new Oge("t_selectall", "Tümünü seç", () => A.TumunuSec()) }, { "yenile", new Oge("t_refresh", "Yenile", TamYenile) }, { "yapistir", new Oge("t_extract", "Yapıştır", Yapistir) } };
+                { "wifi", new Oge("t_wifi", "WiFi paylaş", WifiAc) }, { "ftp", new Oge("ftp", "FTP", FtpAc) }, { "ust", new Oge("t_up", "Üst klasör", () => A.Yukari()) }, { "ad", new Oge("t_rename", "Ad değiştir", AdDegistir) }, { "tumu", new Oge("t_selectall", "Tümünü seç", () => A.TumunuSec()) }, { "yenile", new Oge("t_refresh", "Yenile", TamYenile) }, { "yapistir", new Oge("t_extract", "Yapıştır", Yapistir) } };
         }
         void SeritKur() { var a = Araclar(); serit.Ogeler = Ayar.Liste("arac", VarSerit).Where(a.ContainsKey).Select(x => a[x]).ToList(); serit.Invalidate(); }
         void DugmeAyarla()

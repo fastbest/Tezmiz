@@ -15,7 +15,7 @@ def svg(n):
                 if p.get(A+q):a+=' %s="%s"'%(w,p.get(A+q))
         s+='<path %s/>'%a
     return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 %s %s">%s</svg>'%(r.get(A+'viewportWidth'),r.get(A+'viewportHeight'),s)
-L="folder c_new c_hidden c_sort search_file c_settings t_zip t_delete apps star meta_folder meta_file clock t_tools usb sdcard lan warning file file_image file_video file_audio file_archive file_doc file_pdf file_sheet file_text file_apk t_info c_hash c_panes t_rename t_copy c_clipboard t_move c_mark t_openwith t_star t_up t_refresh t_extract t_selectall m_search m_sort m_menu check tree_closed".split()
+L="folder c_new c_hidden c_sort search_file c_settings t_zip t_delete apps star meta_folder meta_file clock t_tools usb sdcard lan warning file file_image file_video file_audio file_archive file_doc file_pdf file_sheet file_text file_apk t_info c_hash c_panes t_rename t_copy c_clipboard t_move c_mark t_openwith t_star t_up t_refresh t_extract t_selectall m_search m_sort m_menu check tree_closed t_wifi ftp".split()
 os.makedirs(K+'/ikon',exist_ok=True)
 with S() as p:
     b=p.chromium.launch();g=b.new_page(viewport={'width':96,'height':96})

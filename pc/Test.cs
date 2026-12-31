@@ -24,7 +24,7 @@ namespace Gravity
         public static int Calistir(string c)
         {
             cikti = Path.GetFullPath(c); Directory.CreateDirectory(cikti);
-            try { Cekirdek(); Arayuz(); } catch (Exception e) { T("beklenmeyen hata", false, e.ToString()); }
+            try { Cekirdek(); Ag(); Arayuz(); } catch (Exception e) { T("beklenmeyen hata", false, e.ToString()); }
             r.Add(kotu == 0 ? "HEPSİ TAMAM" : kotu + " HATA"); File.WriteAllLines(Path.Combine(cikti, "sonuc.txt"), r); return kotu == 0 ? 0 : 1;
         }
         static string k0;
@@ -56,6 +56,51 @@ namespace Gravity
             if (cn != null) { Islem.GeriYukle(new[] { cn.Yol }); Bekle(5000, () => File.Exists(cs)); T("çöpten geri yükle", File.Exists(cs) && File.ReadAllText(cs) == "geri gel"); }
             Ayar.Klasor = k + @"\ayar"; Ayar.Yaz("x", "a=b"); Ayar.Yaz("y", new[] { "1", "2" }); Ayar.Yukle(); T("ayarlar kalıcı", Ayar.Al("x") == "a=b" && Ayar.Liste("y").Count == 2);
         }
+        static string Al(string url, string kip = "GET", byte[] g = null, string aralik = null)
+        {
+            var w = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url); w.Method = kip; w.Timeout = 15000; w.AllowAutoRedirect = false; w.Proxy = null; if (aralik != null) w.AddRange(2, 3); if (g != null) { w.ContentLength = g.Length; using (var s = w.GetRequestStream()) s.Write(g, 0, g.Length); }
+            try { using (var r = (System.Net.HttpWebResponse)w.GetResponse()) using (var o = new StreamReader(r.GetResponseStream())) return (int)r.StatusCode + "|" + o.ReadToEnd(); } catch (System.Net.WebException e) when (e.Response != null) { using (var o = new StreamReader(e.Response.GetResponseStream())) return (int)((System.Net.HttpWebResponse)e.Response).StatusCode + "|" + o.ReadToEnd(); }
+        }
+        static string Ftp(string url, string kip, string parola, byte[] g = null, string yeni = null)
+        {
+            var w = (System.Net.FtpWebRequest)System.Net.WebRequest.Create(url); w.Method = kip; w.Credentials = new System.Net.NetworkCredential("kart", parola); w.UsePassive = true; w.KeepAlive = false; w.Proxy = null; w.Timeout = 15000; if (yeni != null) w.RenameTo = yeni; if (g != null) using (var s = w.GetRequestStream()) s.Write(g, 0, g.Length);
+            try { using (var r = (System.Net.FtpWebResponse)w.GetResponse()) using (var o = new StreamReader(r.GetResponseStream())) return o.ReadToEnd(); } catch (System.Net.WebException e) { return "HATA " + (int)((System.Net.FtpWebResponse)e.Response).StatusCode; }
+        }
+        static void Ag()
+        {
+            string k = k0, d = k + @"\ag\Paylaş"; Yaz(d + @"\alt\iki.txt", "0123456789"); Yaz(k + @"\ag\gizli.txt", "x"); Yaz(d + @"\sakli.txt", "x"); File.SetAttributes(d + @"\sakli.txt", FileAttributes.Hidden); Ayar.Yaz("paylas", new[] { d }); var utf = System.Text.Encoding.UTF8;
+            T("paylaşılabilir yer", !Paylasim.Uygun(@"C:\") && !Paylasim.Uygun(@"C:\Windows") && !Paylasim.Uygun(@"C:\Windows\Temp") && !Paylasim.Uygun(@"C:\Program Files") && Paylasim.Uygun(d) && Kabuk.Bilinen.All(Paylasim.Uygun));
+            bool izin = false; string kim = null; var w = new WifiSunucu("123456", (a, i) => { kim = a + "/" + i; return izin; }); string u = "http://127.0.0.1:" + w.Port + "/", q = "?k=123456&p=" + Uri.EscapeDataString("Paylaş"), h = Uri.EscapeDataString("Paylaş");
+            T("wifi: tanışma", Al(u + "hello") == "200|hujjat"); T("wifi: izin reddi", Al(u + "pair?n=Tel%201&i=ab") == "403|reddedildi" && kim == "Tel 1/ab"); izin = true; T("wifi: izin verince kod", Al(u + "pair?n=T&i=ab") == "200|123456");
+            T("wifi: kodsuz liste yok", Al(u + "ls").Contains("Telefonda görünen kodu girin") && !Al(u + "ls").Contains("Paylaş")); T("wifi: kök", Al(u + "ls?k=123456&p=").StartsWith("200|d\tPaylaş\t0\t"));
+            string l = Al(u + "ls" + q); T("wifi: liste, gizli dosya yok", l.Contains("d\talt\t0\t") && !l.Contains("sakli"), l); T("wifi: indir", Al(u + "get" + q + "/alt/iki.txt") == "200|0123456789"); T("wifi: parça indir", Al(u + "get" + q + "/alt/iki.txt", "GET", null, "x") == "206|23");
+            T("wifi: dışarı çıkılamaz", new[] { "/../gizli.txt", "/..%5Cgizli.txt", "/C:%5CWindows%5Cwin.ini", "/alt/../../gizli.txt", "/iki.txt:x", "/nul" }.All(x => Al(u + "get" + q + x).StartsWith("400|"))); T("wifi: paylaşılmayan kök yok", Al(u + "get?k=123456&p=gizli.txt").StartsWith("400|"));
+            var buyuk = new byte[5000000]; new Random(1).NextBytes(buyuk); T("wifi: gönder (Türkçe ad)", Al(u + "put" + q + "&n=" + Uri.EscapeDataString("şiir ğ.bin"), "PUT", buyuk) == "200|şiir ğ.bin" && File.ReadAllBytes(d + @"\şiir ğ.bin").SequenceEqual(buyuk));
+            T("wifi: aynı ad üzerine yazmaz", Al(u + "put" + q + "&n=" + Uri.EscapeDataString("şiir ğ.bin"), "PUT", utf.GetBytes("kisa")) == "200|şiir ğ (2).bin" && new FileInfo(d + @"\şiir ğ.bin").Length == 5000000); T("wifi: kötü ad", Al(u + "put" + q + "&n=..%5Cx", "PUT", new byte[3]).StartsWith("400|") && Al(u + "put?k=123456&p=&n=x", "PUT", new byte[3]).StartsWith("400|"));
+            using (var c = new System.Net.Sockets.TcpClient("127.0.0.1", w.Port)) { var b = utf.GetBytes("PUT /put" + q + "&n=yarim.bin HTTP/1.1\r\nContent-Length: 1000\r\n\r\nabc"); c.GetStream().Write(b, 0, b.Length); Thread.Sleep(400); } Bekle(3000, () => !Directory.GetFiles(d).Any(x => x.EndsWith(Paylasim.YARIM))); T("wifi: yarım kalan iz bırakmaz", !File.Exists(d + @"\yarim.bin") && !Directory.GetFiles(d).Any(x => x.EndsWith(Paylasim.YARIM)));
+            T("wifi: klasör yap", Al(u + "mkdir" + q + "&n=yeni").StartsWith("303|") && Directory.Exists(d + @"\yeni")); T("wifi: taşı", Al(u + "mv?k=123456&p=" + h + "/alt/iki.txt&to=" + h + "/yeni/uc.txt") == "200|ok" && File.Exists(d + @"\yeni\uc.txt")); T("wifi: sil çöpe gider", Al(u + "rm" + q + "/yeni") == "200|ok" && !Directory.Exists(d + @"\yeni") && Listele.Cop().Any(x => x.Yer == d), string.Join(";", Listele.Cop().Select(x => x.Yer)));
+            T("wifi: paylaşım kökü silinemez", Al(u + "rm" + q).StartsWith("400|") && Directory.Exists(d)); string sy = Al(u + q); T("wifi: tarayıcı sayfası", sy.Contains("/get?p=") && sy.Contains("Gönder")); T("wifi: sesli arama meşgul", Al(u + "call?k=123456&port=1").StartsWith("486|"));
+            Bekle(4000, () => w.Duyurulan.Durum != -1); r.Add("BİLGİ  ağda duyuru durumu: " + w.Duyurulan.Durum + "  adres: " + AgBilgi.Adres()); r.Add("BİLGİ  mDNS cevabı: " + Mdns());
+            for (int i = 0; i < 8; i++) Al(u + "ls?k=99999" + i); T("wifi: çok yanlış kod engellenir", Al(u + "ls?k=123456").StartsWith("429|")); w.Durdur(); bool kapali = false; try { using (new System.Net.Sockets.TcpClient("127.0.0.1", w.Port)) { } } catch (System.Net.Sockets.SocketException) { kapali = true; } T("wifi: kapanınca erişim yok", kapali);
+
+            var f = new FtpSunucu("4321"); string t = "ftp://127.0.0.1:" + f.Port + "/", y = t + h; T("ftp: yanlış parola", Ftp(t, "NLST", "0000").StartsWith("HATA 530")); T("ftp: kök", Ftp(t, "NLST", "4321").Trim() == "Paylaş", Ftp(t, "NLST", "4321"));
+            T("ftp: gönder", Ftp(y + "/a.bin", "STOR", "4321", buyuk) != null && File.ReadAllBytes(d + @"\a.bin").SequenceEqual(buyuk)); T("ftp: liste", Ftp(y + "/", "LIST", "4321").Contains("5000000")); T("ftp: boyut", new FileInfo(d + @"\a.bin").Length == 5000000 && Ftp(y + "/yok.bin", "SIZE", "4321") == "HATA 550");
+            Ftp(y + "/k.txt", "STOR", "4321", utf.GetBytes("merhaba")); T("ftp: indir", Ftp(y + "/k.txt", "RETR", "4321") == "merhaba"); Ftp(y + "/k.txt", "RENAME", "4321", null, "m.txt"); T("ftp: ad değiştir", File.Exists(d + @"\m.txt")); Ftp(y + "/m.txt", "DELE", "4321"); T("ftp: sil", !File.Exists(d + @"\m.txt"));
+            Ftp(y + "/kl", "MKD", "4321"); T("ftp: klasör", Directory.Exists(d + @"\kl")); T("ftp: dışarı çıkılamaz", Ftp(y + "/%2E%2E/%2E%2E/gizli.txt", "RETR", "4321").StartsWith("HATA") && Ftp(t + "x.txt", "STOR", "4321", new byte[2]).StartsWith("HATA") ); f.Durdur(); Ayar.Yaz("paylas", string.Join("|", Kabuk.Bilinen));
+        }
+        /// Telefonun sorduğu gibi ağa "_hujjatboss._tcp" sorar.
+        static string Mdns()
+        {
+            try
+            {
+                using (var c = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Parse(AgBilgi.Adres()), 0)))
+                {
+                    var b = new List<byte> { 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0 }; foreach (var x in new[] { "_hujjatboss", "_tcp", "local" }) { b.Add((byte)x.Length); b.AddRange(System.Text.Encoding.ASCII.GetBytes(x)); } b.AddRange(new byte[] { 0, 0, 12, 0, 1 });
+                    c.Client.ReceiveTimeout = 4000; c.Send(b.ToArray(), b.Count, "224.0.0.251", 5353); System.Net.IPEndPoint e = null; var g = c.Receive(ref e); return g.Length + " bayt, " + (System.Text.Encoding.ASCII.GetString(g).IndexOf(Environment.MachineName, StringComparison.OrdinalIgnoreCase) >= 0 ? "bilgisayar bulundu" : "ad yok");
+                }
+            }
+            catch (Exception e) { return e.Message; }
+        }
         static void Arayuz()
         {
             string k = k0; using (var b = new Bitmap(640, 480)) { using (var g = Graphics.FromImage(b)) g.Clear(Color.SeaGreen); b.Save(k + @"\a\resim.jpg", System.Drawing.Imaging.ImageFormat.Jpeg); }
@@ -84,6 +129,9 @@ namespace Gravity
             T("çökme kaydı sistemden sayılır", Listele.SistemMi(@"C:\DUMP0bb8.tmp") && !Listele.SistemMi(@"C:\Dump notlari.tmp") && !Listele.SistemMi(@"C:\Download"));
             T("ayrı tutulan yer hâlâ korunuyor", Islem.Korunan(@"C:\Program Files") && Islem.Korunan(@"C:\Windows")); Bekle(15000, () => q.Oge.Count > 3 && Boyutlar.Al(q.Oge.First(x => x.KlasorMu).Yol) != null); Bekle(3000); Cek("4-c-diski");
             p.Git(@"C:\Windows\System32"); var bas = DateTime.UtcNow; Bekle(15000, () => p.Oge.Count > 1000); r.Add("BİLGİ  System32 (" + p.Oge.Count + " öğe) " + (DateTime.UtcNow - bas).TotalMilliseconds.ToString("0") + " ms"); Bekle(2500); Cek("5-cok-dosya");
+            var z = new System.Windows.Forms.Timer { Interval = 1500 }; int adim = 0; z.Tick += (s, e) => { if (adim++ == 0) { Cek("9-wifi"); foreach (Form x in Application.OpenForms.Cast<Form>().ToList()) if (x is Soru) x.Close(); } }; z.Start();
+            Cagir(f, "WifiAc"); T("wifi açıldı, pencere kapanınca çalışıyor", f.GetType().GetField("wifi", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(f) != null); adim = 0; bool cevap = true; var th = new Thread(() => cevap = (bool)f.GetType().GetMethod("Eslestir", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(f, new object[] { "Samsung A54", "abcdef123456" })) { IsBackground = true }; th.Start();
+            Bekle(1000); Cek("10-istek"); Bekle(6000, () => !th.IsAlive); T("istek penceresi kapanınca izin yok", !th.IsAlive && !cevap); z.Stop(); Cagir(f, "WifiKapat");
             p.Git(k + @"\a"); Bekle(2000); q.Visible = false; p.SetBounds(p.Left, p.Top, 568, p.Height); p.BringToFront(); Bekle(1200); Cek("6-genis"); p.Git(Panel.PC); Bekle(1500); Cek("7-genis-pc"); p.Git(@"C:\Windows\System32"); Bekle(500);
             T("arayüzde hata yok", yak == null, "" + yak); f.Close(); T("kapanış klasörü kaydeder", Ayar.Al("yol0").EndsWith("System32", StringComparison.OrdinalIgnoreCase)); new DirectoryInfo(k + @"\a\ozel").Attributes &= ~FileAttributes.ReadOnly; Directory.Delete(k, true);
         }

@@ -35,6 +35,9 @@ namespace Gravity
         }
         public void Tamamla(string evet, string hayir = "Vazgeç") { Dugme(evet, DialogResult.OK, true); if (hayir != null) Dugme(hayir, DialogResult.Cancel); }
 
+        /// Büyük ve kopyalanabilir değer (adres, kod).
+        public void Deger(string ad, string v) { Yazi(ad, true).Margin = Padding.Empty; var t = Kutu(v, true); t.Font = Tema.F(18, true); t.ForeColor = Tema.Vurgu; t.BorderStyle = BorderStyle.None; t.BackColor = Tema.Yuzey; t.TabStop = false; }
+
         public static bool Sor(IWin32Window w, string baslik, string yazi, string evet) { using (var s = new Soru(baslik)) { s.Yazi(yazi); s.Tamamla(evet); return s.ShowDialog(w) == DialogResult.OK; } }
         public static void Bilgi(IWin32Window w, string baslik, string yazi) { using (var s = new Soru(baslik)) { s.Yazi(yazi); s.Tamamla("Tamam", null); s.ShowDialog(w); } }
         public static string Gir(IWin32Window w, string baslik, string yazi, string v, int sec = -1, Func<string, string> hata = null)

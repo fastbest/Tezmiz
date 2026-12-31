@@ -21,7 +21,7 @@ jobs:
         run: |
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
           $p = Start-Process deneme/GravityManager.exe -ArgumentList sonuc -PassThru
-          if (-not $p.WaitForExit(180000)) { $p.Kill(); "ZAMAN ASIMI" }
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); "ZAMAN ASIMI" }
           Get-Content sonuc/sonuc.txt -Encoding UTF8
           if ($p.ExitCode -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
