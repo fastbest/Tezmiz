@@ -7,14 +7,14 @@ using System.Text;
 
 namespace Gravity
 {
-    enum Tur { Disk, Klasor, Dosya, Cop }
+    enum Tur { Disk, Klasor, Dosya, Cop, Grup }
 
     sealed class Dugum
     {
         public Tur Tur; public string Ad, Gorunen, Yol, Yer, Fs; public long Boyut, Bos; public DateTime Tarih, Olusma;
-        public bool Ozel, IkonIstendi, SayimIstendi; public System.Drawing.Bitmap Ikon; public int KlasorSay = -1, DosyaSay;
+        public bool Ozel, IkonIstendi, SayimIstendi; public System.Drawing.Bitmap Ikon; public int KlasorSay = -1, DosyaSay; public string[] Alt;
         public bool DosyaMi => Tur == Tur.Klasor || Tur == Tur.Dosya;
-        public bool KlasorMu => Tur == Tur.Klasor || Tur == Tur.Disk;
+        public bool KlasorMu => Tur == Tur.Klasor || Tur == Tur.Disk || Tur == Tur.Grup;
         public string Baslik => Gorunen ?? Ad;
         public string Uzanti => Ad == null ? "" : Path.GetExtension(Ad).TrimStart('.').ToLowerInvariant();
         public string Icerik => (KlasorSay == 0 && DosyaSay == 0) ? "Boş" : KlasorSay == 0 ? DosyaSay + " dosya" : DosyaSay == 0 ? KlasorSay + " klasör" : KlasorSay + " klasör, " + DosyaSay + " dosya";
@@ -88,6 +88,7 @@ namespace Gravity
             var boy = new Dictionary<Dugum, long>(); if (sira == "boyut") foreach (var n in l) boy[n] = n.Tur == Tur.Klasor ? Boyutlar.Bilinen(n.Yol) : n.Boyut;
             l.Sort((a, b) =>
             {
+                if ((a.Tur == Tur.Grup) != (b.Tur == Tur.Grup)) return a.Tur == Tur.Grup ? 1 : -1;
                 if (klasorOnce && a.KlasorMu != b.KlasorMu) return a.KlasorMu ? -1 : 1;
                 int c = 0;
                 if (sira == "boyut") c = boy[a].CompareTo(boy[b]);
@@ -97,6 +98,24 @@ namespace Gravity
                 c = StrCmpLogicalW(a.Baslik, b.Baslik); if (c == 0) c = string.CompareOrdinal(a.Yol, b.Yol);
                 return ters && sira == "ad" ? -c : c;
             });
+        }
+
+        static readonly string SistemDisk = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+        static readonly HashSet<string> sistem = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Windows", "Windows.old", "Program Files", "Program Files (x86)", "Program Files (Arm)", "ProgramData", "PerfLogs", "Intel", "AMD", "NVIDIA", "Recovery", "Config.Msi", "System Volume Information", "Documents and Settings", "MSOCache", "ESD", "inetpub", "OneDriveTemp",
+            "pagefile.sys", "hiberfil.sys", "swapfile.sys", "bootmgr", "BOOTNXT", "bootTel.dat", "DumpStack.log", "DumpStack.log.tmp", "vfcompat.dll", "msdia80.dll" };
+        /// Windows'un kurulu olduğu diskin kökünde, Windows'a ya da programlara ait öğe mi? Kullanıcılar klasörü sayılmaz (kişisel dosyalar orada).
+        public static bool SistemMi(string yol)
+        {
+            yol = yol.TrimEnd('\\'); string ust = Path.GetDirectoryName(yol), ad = Path.GetFileName(yol); if (!string.Equals(ust, SistemDisk, StringComparison.OrdinalIgnoreCase)) return false;
+            return sistem.Contains(ad) || ad.StartsWith("$") || ad.StartsWith("found.", StringComparison.OrdinalIgnoreCase);
+        }
+        /// Sistem öğelerini listeden çıkarıp en alta tek satır olarak koyar.
+        public static List<Dugum> Ayir(string yer, List<Dugum> l)
+        {
+            if (!string.Equals(yer, SistemDisk, StringComparison.OrdinalIgnoreCase) || !Ayar.Acik("sistemAyir", true)) return l;
+            var s = l.Where(x => SistemMi(x.Yol)).ToList(); if (s.Count == 0) return l; l = l.Except(s).ToList();
+            l.Add(new Dugum { Tur = Tur.Grup, Yol = Panel.SIS + yer, Ad = "Windows sistem klasörleri", KlasorSay = s.Count(x => x.KlasorMu), DosyaSay = s.Count(x => !x.KlasorMu), Boyut = s.Where(x => !x.KlasorMu).Sum(x => x.Boyut), Tarih = s.Max(x => x.Tarih), Alt = s.Where(x => x.KlasorMu).Select(x => x.Yol).ToArray() });
+            return l;
         }
 
         public static List<Dugum> Diskler()

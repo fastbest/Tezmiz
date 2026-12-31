@@ -13,7 +13,7 @@ namespace Gravity
     /// Windows Gezgini gibi bir klasör paneli: adres çubuğu, sütunlu ayrıntı listesi ve altta seçili öğenin bilgisi.
     sealed class Panel : Control
     {
-        public const string PC = "pc:", COP = "cop:", SON = "son:", ARA = "ara:";
+        public const string PC = "pc:", COP = "cop:", SON = "son:", ARA = "ara:", SIS = "sis:";
         public readonly int No; public volatile string Yer = PC; public string Baslik = "Bu bilgisayar"; public List<Dugum> Oge = new List<Dugum>();
         public readonly HashSet<Dugum> Secim = new HashSet<Dugum>(); public Dugum Odak; public bool Etkin, Yukleniyor; string hata;
         public event Action Etkinlesti, Degisti; public event Action<Dugum> DosyaAc; public event Action<Dugum, Point> MenuIste; public event Action<string[], string, bool> Birakildi;
@@ -39,7 +39,7 @@ namespace Gravity
         Rectangle L => new Rectangle(0, AH + BH, Width, Math.Max(1, Height - AH - BH - DH));
         int EnCok => Math.Max(0, Oge.Count * RH - L.Height);
         int LG => Width - (EnCok > 0 ? CG : 0);
-        public bool GercekMi => Yer.Length > 1 && !Yer.EndsWith(":") && !Yer.StartsWith(ARA);
+        public bool GercekMi => Yer.Length > 1 && !Yer.EndsWith(":") && !Yer.StartsWith(ARA) && !Yer.StartsWith(SIS);
         public string AcikKlasor() { return GercekMi ? Yer : null; }
         public List<Dugum> Hedefler() { return Oge.Where(Secim.Contains).ToList(); }
         void Post(Action a) { try { if (IsHandleCreated && !IsDisposed) BeginInvoke(a); } catch (InvalidOperationException) { } }
@@ -54,7 +54,7 @@ namespace Gravity
         }
         public void Geri() { if (geri.Count == 0) return; string e = Yer; if (!e.StartsWith(ARA)) ileri.Push(e); Git(geri.Pop(), e, false); }
         public void Ileri() { if (ileri.Count == 0) return; geri.Push(Yer); Git(ileri.Pop(), null, false); }
-        public void Yukari() { if (Yer == PC) return; string e = Yer; Git(GercekMi ? Path.GetDirectoryName(Yer.TrimEnd('\\').Length <= 2 ? Yer : Yer.TrimEnd('\\')) ?? PC : PC, e); }
+        public void Yukari() { if (Yer == PC) return; string e = Yer; if (e.StartsWith(SIS)) { Git(e.Substring(SIS.Length), e); return; } if (GercekMi && Ayar.Acik("sistemAyir", true) && Listele.SistemMi(e)) { Git(SIS + Path.GetPathRoot(e), e); return; } Git(GercekMi ? Path.GetDirectoryName(Yer.TrimEnd('\\').Length <= 2 ? Yer : Yer.TrimEnd('\\')) ?? PC : PC, e); }
         void AdresGit(string y)
         {
             Focus(); try { y = Environment.ExpandEnvironmentVariables(y); if (y.Length == 2 && y[1] == ':') y += "\\"; if (Directory.Exists(y)) Git(Path.GetFullPath(y)); else if (File.Exists(y)) Git(Path.GetDirectoryName(Path.GetFullPath(y)), Path.GetFullPath(y)); else { hata = "Bulunamadı: " + y; Invalidate(); } }
@@ -73,14 +73,17 @@ namespace Gravity
             if (y == SON) return Listele.SonDosyalar();
             if (y == COP) return Listele.Cop();
             if (y == PC) { var l = Listele.Diskler(); l.AddRange(Listele.Yollar(Kabuk.Bilinen)); foreach (var n in l) n.Yer = null; return l; }
-            return Listele.Oku(y, Ayar.Acik("gizli", false));
+            if (y.StartsWith(SIS)) return Listele.Oku(y.Substring(SIS.Length), Ayar.Acik("gizli", false)).Where(x => Listele.SistemMi(x.Yol)).ToList();
+            return Listele.Ayir(y, Listele.Oku(y, Ayar.Acik("gizli", false)));
         }
         static List<KeyValuePair<string, string>> Kirinti(string y)
         {
             var l = new List<KeyValuePair<string, string>>(); Action<string, string> e = (a, b) => l.Add(new KeyValuePair<string, string>(a, b));
             if (y == SON) { e(y, "Son dosyalar"); return l; } if (y == COP) { e(y, "Geri Dönüşüm Kutusu"); return l; }
             e(PC, "Bu bilgisayar"); if (y == PC) return l;
+            string sis = null; if (y.StartsWith(SIS)) { sis = y; y = y.Substring(SIS.Length); }
             for (string p = y; p != null; p = Path.GetDirectoryName(p)) l.Insert(1, new KeyValuePair<string, string>(p, Kabuk.Ad(p, p)));
+            if (sis != null) e(sis, "Windows sistem klasörleri");
             return l;
         }
 
@@ -124,7 +127,7 @@ namespace Gravity
         protected override void Dispose(bool d) { if (d && izle != null) izle.Dispose(); base.Dispose(d); }
 
         void Gorunur(int i) { if (i < 0) return; int y = i * RH; if (y < kay) kay = y; else if (y + RH > kay + L.Height) kay = y + RH - L.Height; kay = Math.Max(0, Math.Min(EnCok, kay)); Invalidate(); }
-        public void TumunuSec() { foreach (var n in Oge) Secim.Add(n); Bildir(); }
+        public void TumunuSec() { foreach (var n in Oge) if (n.Tur != Tur.Grup) Secim.Add(n); Bildir(); }
 
         // ---------------------------------------------------------------- çizim
 
@@ -149,7 +152,8 @@ namespace Gravity
         public static string TarihYaz(DateTime t, bool saat) { return t.Year < 1981 ? "" : t.ToString(saat ? "dd.MM.yyyy HH:mm" : "dd.MM.yyyy"); }
         public static string BoyutYaz(Dugum n)
         {
-            if (n.Tur == Tur.Cop && n.Boyut < 0) return ""; if (n.Tur != Tur.Klasor) return Listele.BoyutYaz(n.Boyut);
+            if (n.Tur == Tur.Cop && n.Boyut < 0) return ""; if (n.Tur == Tur.Grup) { if (!Ayar.Acik("klasorBoyut", true)) return ""; long t = n.Boyut; bool tam = true; foreach (var y in n.Alt) { var c = Boyutlar.Al(y); if (c == null || !c.Bitti) tam = false; if (c != null) t += c.B; } return t == 0 && !tam ? "…" : Listele.BoyutYaz(t) + (tam ? "" : "…"); }
+            if (n.Tur != Tur.Klasor) return Listele.BoyutYaz(n.Boyut);
             if (!Ayar.Acik("klasorBoyut", true)) return ""; var b = Boyutlar.Al(n.Yol); return b == null ? "…" : Listele.BoyutYaz(b.B) + (b.Bitti ? "" : "…");
         }
 
@@ -164,7 +168,7 @@ namespace Gravity
                     var n = Oge[i]; int y = alan.Y + i * h - kay, orta = y + h / 2; var sat = new Rectangle(0, y, w, h); bool se = Secim.Contains(n);
                     if (se || i == birakHedef) g.FillRectangle(sc, sat); else if (i == uzeri) g.FillRectangle(uz, sat);
                     if (se && Etkin || i == birakHedef) g.DrawRectangle(vur, 0, y, w - 1, h - 1); else if (n == Odak && Etkin && Focused) using (var p = new Pen(Tema.Cerceve) { DashStyle = DashStyle.Dot }) g.DrawRectangle(p, 0, y, w - 1, h - 1);
-                    if (n.Tur == Tur.Klasor) { if (n.KlasorSay < 0 && !n.SayimIstendi) Say(n); if (boy) Boyutlar.Iste(n.Yol, gerek); }
+                    if (n.Tur == Tur.Klasor) { if (n.KlasorSay < 0 && !n.SayimIstendi) Say(n); if (boy) Boyutlar.Iste(n.Yol, gerek); } else if (n.Tur == Tur.Grup && boy) foreach (var c in n.Alt) Boyutlar.Iste(c, gerek);
                     int ib = Tema.D(20), x = Tema.D(8); var ik = Resim(n); if (ik != null) { float o = Math.Min((float)ib / ik.Width, (float)ib / ik.Height); int kw = (int)(ik.Width * o), kh = (int)(ik.Height * o); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(ik, x + (ib - kw) / 2, orta - kh / 2, kw, kh); }
                     x += ib + Tema.D(8); int x1 = w - s[2] - s[1] - s[0], b = Tema.D(8);
                     Tema.Yaz(g, n.Baslik, f, new Rectangle(x, y, x1 - x - b, h), Tema.Yazi);
@@ -173,9 +177,9 @@ namespace Gravity
                     {
                         var r = new Rectangle(x1 + s[0], y, s[1] - b, h);
                         if (n.Tur == Tur.Disk) { var c = new Rectangle(r.X, orta - Tema.D(5), r.Width, Tema.D(10)); using (var bb = new SolidBrush(Tema.Iz)) g.FillRectangle(bb, c); float dol = n.Boyut > 0 ? 1f - (float)n.Bos / n.Boyut : 0; c.Width = (int)(c.Width * dol); using (var bb = new SolidBrush(dol > .9f ? Color.FromArgb(0xE5, 0x39, 0x35) : Tema.Vurgu)) g.FillRectangle(bb, c); }
-                        else Tema.Yaz(g, n.Yer ?? (n.Tur == Tur.Klasor ? n.KlasorSay < 0 ? "" : n.Icerik : Kabuk.Turu(n.Uzanti, false).Tip), fk, r, Tema.Alt);
+                        else Tema.Yaz(g, n.Yer ?? (n.KlasorMu ? n.KlasorSay < 0 ? "" : n.Icerik : Kabuk.Turu(n.Uzanti, false).Tip), fk, r, Tema.Alt);
                     }
-                    Tema.Yaz(g, BoyutYaz(n), fk, new Rectangle(w - s[2], y, s[2] - Tema.D(10), h), n.Tur == Tur.Klasor ? Tema.Yazi : Tema.Alt, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+                    Tema.Yaz(g, BoyutYaz(n), fk, new Rectangle(w - s[2], y, s[2] - Tema.D(10), h), n.KlasorMu ? Tema.Yazi : Tema.Alt, TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
                 }
                 string bilgi = hata ?? (Oge.Count > 0 ? null : Yukleniyor ? "Yükleniyor…" : Yer == COP ? "Geri Dönüşüm Kutusu boş." : "Bu klasör boş.");
                 if (bilgi != null) TextRenderer.DrawText(g, bilgi, Tema.F(14), new Rectangle(Tema.D(12), alan.Y + Tema.D(14), Width - Tema.D(24), Tema.D(60)), Tema.Alt, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
@@ -207,10 +211,11 @@ namespace Gravity
             var n = l.Count == 1 ? l[0] : null;
             if (n == null)
             {
-                int k = Oge.Count(x => x.Tur == Tur.Klasor); var b = GercekMi ? Boyutlar.Al(Yer) : null;
+                int k = Oge.Count(x => x.Tur == Tur.Klasor), gr = Oge.Count(x => x.Tur == Tur.Grup); var b = GercekMi ? Boyutlar.Al(Yer) : null;
                 if (Yer == PC) return new[] { "Bu bilgisayar", Oge.Count(x => x.Tur == Tur.Disk) + " disk", "Toplam boş yer: " + Listele.BoyutYaz(Oge.Where(x => x.Tur == Tur.Disk).Sum(x => x.Bos)) };
-                return new[] { Baslik, (k > 0 ? k + " klasör, " : "") + (Oge.Count - k) + (Yer == COP ? " öğe" : " dosya") + "  •  Buradaki dosyalar: " + Listele.BoyutYaz(Oge.Where(x => !x.KlasorMu).Sum(x => Math.Max(0, x.Boyut))), b == null ? "" : "Klasörlerle birlikte toplam: " + Listele.BoyutYaz(b.B) + (b.Bitti ? "" : "…") };
+                return new[] { Baslik, (k > 0 ? k + " klasör, " : "") + (Oge.Count - k - gr) + (Yer == COP ? " öğe" : " dosya") + "  •  Buradaki dosyalar: " + Listele.BoyutYaz(Oge.Where(x => !x.KlasorMu).Sum(x => Math.Max(0, x.Boyut))), b == null ? "" : "Klasörlerle birlikte toplam: " + Listele.BoyutYaz(b.B) + (b.Bitti ? "" : "…") };
             }
+            if (n.Tur == Tur.Grup) return new[] { n.Baslik, BoyutYaz(n) + "  •  " + n.Icerik, "Windows'a ve programlara ait. Silme, taşıma ya da değiştirme." };
             if (n.Tur == Tur.Disk) return new[] { n.Baslik, Listele.BoyutYaz(n.Boyut) + "  •  Dolu: " + Listele.BoyutYaz(n.Boyut - n.Bos) + "  •  Boş: " + Listele.BoyutYaz(n.Bos), "Dosya sistemi: " + n.Fs };
             if (n.Tur == Tur.Cop) return new[] { n.Baslik, "Eski yeri: " + n.Yer, "Silinme: " + TarihYaz(n.Tarih, true) };
             string tar = "Değiştirme: " + TarihYaz(n.Tarih, true) + "  •  Oluşturma: " + TarihYaz(n.Olusma, true);
@@ -235,7 +240,7 @@ namespace Gravity
         public void SayimSifirla() { foreach (var n in Oge) { n.KlasorSay = -1; n.SayimIstendi = false; } }
         Bitmap Resim(Dugum n)
         {
-            if (n.Ikon != null) return n.Ikon;
+            if (n.Tur == Tur.Grup) return Tema.Simge("c_settings", 36); if (n.Ikon != null) return n.Ikon;
             if (!n.IkonIstendi)
             {
                 n.IkonIstendi = true; string u = n.Uzanti, y0 = Yer, k = n.Yol + "|" + n.Tarih.Ticks; bool res = n.Tur == Tur.Dosya && Ayar.Acik("kucukResim", true) && Array.IndexOf(resimli, u) >= 0;
@@ -297,7 +302,7 @@ namespace Gravity
         protected override void OnResize(EventArgs e) { base.OnResize(e); kay = Math.Max(0, Math.Min(kay, EnCok)); }
         void Kaydir(int y) { var r = Tutamak(); kay = (int)Math.Max(0, Math.Min(EnCok, (long)(y - L.Y - cubukFark) * EnCok / Math.Max(1, L.Height - r.Height))); Invalidate(); }
 
-        string BirakYeri(DragEventArgs e, out int i) { i = Bul(PointToClient(new Point(e.X, e.Y))); if (i >= 0 && Oge[i].KlasorMu) return Oge[i].Yol; i = -1; return AcikKlasor(); }
+        string BirakYeri(DragEventArgs e, out int i) { i = Bul(PointToClient(new Point(e.X, e.Y))); if (i >= 0 && Oge[i].KlasorMu && Oge[i].Tur != Tur.Grup) return Oge[i].Yol; i = -1; return AcikKlasor(); }
         protected override void OnDragOver(DragEventArgs e)
         {
             int i; string h = BirakYeri(e, out i); e.Effect = DragDropEffects.None; var y = e.Data.GetData(DataFormats.FileDrop) as string[];

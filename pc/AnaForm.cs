@@ -14,7 +14,7 @@ namespace Gravity
 {
     sealed class AnaForm : Form
     {
-        public const string Surum = "2.0.0";
+        public const string Surum = "2.1.0";
         public readonly Panel[] P = { new Panel(0), new Panel(1) };
         readonly Serit serit = new Serit(); readonly Durum durum = new Durum(); readonly SolMenu sol = new SolMenu(); int etkin; bool mesgul; CancellationTokenSource iptal;
         DateTime sonYenile = DateTime.UtcNow; readonly System.Windows.Forms.Timer aygit = new System.Windows.Forms.Timer { Interval = 800 };
@@ -272,6 +272,7 @@ namespace Gravity
                 if (p.GercekMi) { l.Add(new Oge("c_new", "Yeni klasör", Yeni)); if (pano) l.Add(new Oge("c_clipboard", "Yapıştır", Yapistir)); l.Add(new Oge("search_file", "Burada ara", Ara)); }
                 l.Add(new Oge("t_selectall", "Tümünü seç", p.TumunuSec)); l.Add(new Oge("t_refresh", "Yenile", TamYenile)); if (p.GercekMi) l.Add(new Oge("t_info", "Özellikler", () => Islem.Ozellik(Handle, p.Yer))); return l;
             }
+            if (n.Tur == Tur.Grup) { l.Add(new Oge("folder", "Aç", () => p.Git(n.Yol))); l.Add(new Oge("c_panes", p.No == 0 ? "Sağ panelde aç" : "Sol panelde aç", () => P[1 - p.No].Git(n.Yol))); l.Add(new Oge("c_hidden", "Ayırma, hepsini göster", () => { Ayar.Yaz("sistemAyir", false); Yenile(); })); return l; }
             if (!cok)
             {
                 if (n.Tur == Tur.Dosya) { l.Add(new Oge("file", "Aç", () => Ac(n))); l.Add(new Oge("t_openwith", "Birlikte aç…", () => SununlaAc(n))); } else l.Add(new Oge("folder", "Aç", () => p.Git(n.Yol)));
@@ -311,7 +312,7 @@ namespace Gravity
         }
         void Ayarlar()
         {
-            string[] k = { "gizli", "klasorOnce", "klasorBoyut", "kucukResim", "sonKlasor" }, a = { "Gizli dosyaları göster", "Klasörler önce", "Klasörlerin boyutunu hesapla", "Resim ve videolarda küçük resim", "Açılışta son klasörler" };
+            string[] k = { "gizli", "klasorOnce", "sistemAyir", "klasorBoyut", "kucukResim", "sonKlasor" }, a = { "Gizli dosyaları göster", "Klasörler önce", "Windows sistem klasörlerini ayrı tut", "Klasörlerin boyutunu hesapla", "Resim ve videolarda küçük resim", "Açılışta son klasörler" };
             var r = Soru.Secenek(this, "Ayarlar", a, k.Select(x => Ayar.Acik(x, x != "gizli")).ToList()); if (r == null) return;
             for (int i = 0; i < k.Length; i++) Ayar.Yaz(k[i], r[i]); SayimSifirla(); SeritKur(); Yenile();
         }
