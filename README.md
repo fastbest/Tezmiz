@@ -36,3 +36,7 @@ APK: bu deponun **Releases** bölümündeki `KartFormat.apk`.
 | [NanoHTTPD](https://github.com/NanoHttpd/nanohttpd) | WiFi dosya paylaşımı | BSD-3 |
 | [XZ for Java](https://tukaani.org/xz/java.html) | .xz | 0BSD |
 | [AndroidX Core](https://developer.android.com/jetpack/androidx) | FileProvider | Apache-2.0 |
+
+## PC sürümü (Windows)
+`pc/` klasöründe, telefondaki görünümün aynısı olan Windows programı (C#, .NET Framework 4.8; Windows 10/11'de ek kurulum istemez).
+İndirme: Releases → `pc-latest` → `GravityManagerPC.exe`. Simgeler `pc/ikon_uret.py` ile telefon uygulamasının çizimlerinden üretilir.

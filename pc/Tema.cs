@@ -83,9 +83,15 @@ namespace Gravity
             e.TextColor = e.Item.Enabled ? Tema.Yazi : Tema.Alt;
             base.OnRenderItemText(e);
         }
-        protected override void OnRenderLabelBackground(ToolStripItemRenderEventArgs e)
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
         {
-            using (var b = new SolidBrush(Tema.Baslik)) e.Graphics.FillRectangle(b, new Rectangle(-200, 0, 2000, e.Item.Height));
+            base.OnRenderToolStripBackground(e);
+            using (var y = new SolidBrush(Tema.Yuzey)) e.Graphics.FillRectangle(y, e.AffectedBounds);
+        }
+        protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+        {
+            var i = e.ToolStrip.Items; if (i.Count == 0 || !(i[0] is ToolStripLabel)) return;
+            using (var b = new SolidBrush(Tema.Baslik)) e.Graphics.FillRectangle(b, 1, 1, e.ToolStrip.Width - 2, i[0].Bounds.Bottom);
         }
     }
 
