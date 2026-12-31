@@ -38,5 +38,5 @@ APK: bu deponun **Releases** bölümündeki `KartFormat.apk`.
 | [AndroidX Core](https://developer.android.com/jetpack/androidx) | FileProvider | Apache-2.0 |
 
 ## PC sürümü (Windows)
-`pc/` klasöründe, telefondaki görünümün aynısı olan Windows programı (C#, .NET Framework 4.8; Windows 10/11'de ek kurulum istemez).
+`pc/` klasöründe, Windows Gezgini düzeninde, iki panelli Windows programı (C#, .NET Framework 4.8; Windows 10/11'de ek kurulum istemez).
 İndirme: Releases → `pc-latest` → `GravityManagerPC.exe`. Simgeler `pc/ikon_uret.py` ile telefon uygulamasının çizimlerinden üretilir.

@@ -14,17 +14,13 @@ namespace Gravity
 {
     sealed class AnaForm : Form
     {
-        public const string Surum = "1.0.0";
+        public const string Surum = "2.0.0";
         public readonly Panel[] P = { new Panel(0), new Panel(1) };
-        readonly Serit serit = new Serit(); readonly Durum durum = new Durum(); int etkin; bool mesgul; CancellationTokenSource iptal;
+        readonly Serit serit = new Serit(); readonly Durum durum = new Durum(); readonly SolMenu sol = new SolMenu(); int etkin; bool mesgul; CancellationTokenSource iptal;
         DateTime sonYenile = DateTime.UtcNow; readonly System.Windows.Forms.Timer aygit = new System.Windows.Forms.Timer { Interval = 800 };
         Panel A => P[etkin]; Panel B => P[1 - etkin];
 
-        public static string VarsayilanSik()
-        {
-            string ev = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            return string.Join("|", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Path.Combine(ev, "Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
-        }
+        public static string VarsayilanSik() { return string.Join("|", Kabuk.Bilinen); }
 
         public AnaForm()
         {
@@ -35,10 +31,11 @@ namespace Gravity
             foreach (var p in P)
             {
                 var q = p; Controls.Add(p);
-                p.Etkinlesti += () => Etkinles(q.No); p.Degisti += DurumYaz; p.DosyaAc += Ac; p.MenuIste += OgeMenusu;
+                p.Etkinlesti += () => Etkinles(q.No); p.Degisti += DurumYaz; p.DosyaAc += Ac; p.MenuIste += OgeMenusu; p.Birakildi += Birakildi;
             }
-            Controls.Add(serit); Controls.Add(durum); durum.Iptal = () => { if (iptal != null) iptal.Cancel(); };
-            aygit.Tick += (s, e) => { aygit.Stop(); Diskler(null); };
+            Controls.Add(serit); Controls.Add(durum); Controls.Add(sol);
+            sol.Git += y => { A.Git(y); A.Focus(); }; sol.MenuIste += SolMenusu; durum.Iptal = () => { if (iptal != null) iptal.Cancel(); };
+            aygit.Tick += (s, e) => { aygit.Stop(); SolKur(); foreach (var p in P) if (p.Yer == Panel.PC || p.GercekMi && !Directory.Exists(p.Yer)) p.Git(Panel.PC); };
             SeritKur(); Etkinles(0);
         }
 
@@ -47,7 +44,7 @@ namespace Gravity
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
-        int Ust_ => Tema.D(42);
+        int Ust_ => Tema.D(38);
         int ustUzeri = -1;
         static readonly string[] ustSimge = { "m_search", "m_sort", "m_menu", null, null, null };
         Rectangle UstD(int i) { int g = Tema.D(42); return new Rectangle(ClientSize.Width - g * (6 - i), 0, g, Ust_); }
@@ -82,14 +79,14 @@ namespace Gravity
         }
         protected override void OnLayout(LayoutEventArgs e)
         {
-            base.OnLayout(e); if (serit == null || ClientSize.Height < Tema.D(120)) return;
-            int w = ClientSize.Width, sg = Tema.D(70), dh = Tema.D(28), h = ClientSize.Height - Ust_ - dh, a = Tema.D(2), y = (w - sg - 2 * a) / 2;
-            P[0].SetBounds(0, Ust_, y, h); serit.SetBounds(y + a, Ust_, sg, h); P[1].SetBounds(y + sg + 2 * a, Ust_, w - y - sg - 2 * a, h); durum.SetBounds(0, Ust_ + h, w, dh);
+            base.OnLayout(e); if (sol == null || ClientSize.Height < Tema.D(120)) return;
+            int w = ClientSize.Width, ah = Tema.D(56), dh = Tema.D(26), y = Ust_ + ah, h = ClientSize.Height - y - dh, sg = w < Tema.D(820) ? 0 : Tema.D(w < Tema.D(1100) ? 190 : 226), a = Tema.D(3), pw = (w - sg - a) / 2;
+            serit.SetBounds(0, Ust_, w, ah); sol.Visible = sg > 0; sol.SetBounds(0, y, sg, h); P[0].SetBounds(sg, y, pw, h); P[1].SetBounds(sg + pw + a, y, w - sg - pw - a, h); durum.SetBounds(0, y + h, w, dh);
         }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.DrawImageUnscaled(Tema.Simge("logo", 28), Tema.D(10), (Ust_ - Tema.D(28)) / 2);
-            Tema.Yaz(g, "Gravity Manager", Tema.F(17), new Rectangle(Tema.D(46), 0, UstD(0).X - Tema.D(50), Ust_), Tema.Yazi);
+            var g = e.Graphics; g.DrawImageUnscaled(Tema.Simge("logo", 24), Tema.D(10), (Ust_ - Tema.D(24)) / 2);
+            Tema.Yaz(g, "Gravity Manager", Tema.F(15), new Rectangle(Tema.D(42), 0, UstD(0).X - Tema.D(50), Ust_), Tema.Yazi);
             for (int i = 0; i < 6; i++)
             {
                 var r = UstD(i); if (i == ustUzeri) using (var b = new SolidBrush(i == 5 ? Color.FromArgb(0xC6, 0x28, 0x28) : Color.FromArgb(0x33, 0x33, 0x33))) g.FillRectangle(b, r);
@@ -112,12 +109,8 @@ namespace Gravity
 
         protected override void OnShown(EventArgs e)
         {
-            base.OnShown(e);
-            Diskler(() =>
-            {
-                string ev = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); bool son = Ayar.Acik("sonKlasor", true);
-                for (int i = 0; i < 2; i++) { string y = son ? Ayar.Al("yol" + i) : ""; if (!Directory.Exists(y)) y = i == 0 ? Path.Combine(ev, "Downloads") : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); P[i].Goster(y, true); }
-            });
+            base.OnShown(e); SolKur(); bool son = Ayar.Acik("sonKlasor", true);
+            for (int i = 0; i < 2; i++) { string y = son ? Ayar.Al("yol" + i) : ""; P[i].Git(y.Length > 3 && !Directory.Exists(y) || y.Length == 0 ? i == 0 ? Panel.PC : Kabuk.Bilinen.FirstOrDefault() ?? Panel.PC : y, null, false); }
             P[0].Focus();
         }
         protected override void OnActivated(EventArgs e) { base.OnActivated(e); if (!mesgul && (DateTime.UtcNow - sonYenile).TotalSeconds > 3) Yenile(); }
@@ -125,40 +118,18 @@ namespace Gravity
         {
             base.OnFormClosing(e);
             if (mesgul && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; durum.Yaz("Bir işlem sürüyor. Önce bitmesini bekle ya da İptal'e bas."); return; }
-            for (int i = 0; i < 2; i++) { string y = P[i].AcikKlasor(); if (y != null) Ayar.Yaz("yol" + i, y); }
+            for (int i = 0; i < 2; i++) { string y = P[i].Yer; Ayar.Yaz("yol" + i, P[i].GercekMi ? y : Panel.PC); }
             if (WindowState != FormWindowState.Minimized) Ayar.Yaz("buyuk", WindowState == FormWindowState.Maximized);
         }
 
-        void Diskler(Action sonra)
-        {
-            new Thread(() =>
-            {
-                var d = Listele.Diskler();
-                try
-                {
-                    BeginInvoke(new Action(() =>
-                    {
-                        foreach (var p in P)
-                        {
-                            var l = p.Kok.Where(x => x.Anahtar.StartsWith("ara:")).ToList();
-                            l.AddRange(d.Select(x => new Dugum { Tur = x.Tur, Ad = x.Ad, Yol = x.Yol, Anahtar = x.Anahtar, AltYazi = x.AltYazi, Simge = x.Simge, Sag1 = x.Sag1, Sag2 = x.Sag2, Doluluk = x.Doluluk }));
-                            l.Add(new Dugum { Tur = Tur.Grup, Anahtar = "sik", Ad = "Sık kullanılanlar", Simge = "star" });
-                            l.Add(new Dugum { Tur = Tur.Grup, Anahtar = "son", Ad = "Son dosyalar", Simge = "clock" });
-                            l.Add(new Dugum { Tur = Tur.Grup, Anahtar = "cop", Ad = "Çöp kutusu", Simge = "t_delete", AltYazi = "Sağ tık: geri yükle" });
-                            p.KokAyarla(l);
-                        }
-                        if (sonra != null) sonra();
-                    }));
-                }
-                catch (InvalidOperationException) { }
-            }) { IsBackground = true }.Start();
-        }
-        void Yenile() { sonYenile = DateTime.UtcNow; Diskler(null); foreach (var p in P) p.Yenile(); }
+        void SolKur() { sol.Kur(Ayar.Liste("sik", VarsayilanSik())); }
+        void Yenile() { sonYenile = DateTime.UtcNow; SolKur(); foreach (var p in P) p.Yenile(); }
+        void Degisen(IEnumerable<string> y) { foreach (var x in y) Boyutlar.Bayat(x); }
         void Etkinles(int i) { etkin = i; for (int k = 0; k < 2; k++) if (P[k].Etkin != (k == i)) { P[k].Etkin = k == i; P[k].Invalidate(); } DurumYaz(); }
         void DurumYaz()
         {
-            if (mesgul) return; int n = A.Isaretli.Count;
-            durum.Yaz(n > 0 ? n + " öğe işaretli • " + Listele.BoyutYaz(A.Isaretli.Sum(x => x.Boyut)) : A.Secili == null ? "" : A.Secili.Yol ?? A.Secili.Ad);
+            if (sol.Yer != A.Yer) { sol.Yer = A.Yer; sol.Invalidate(); } if (mesgul) return; int n = A.Secim.Count;
+            durum.Yaz(A.Oge.Count + " öğe" + (n > 0 ? "   •   " + n + " öğe seçili" : ""));
         }
 
         // ---------------------------------------------------------------- işlemler
@@ -180,7 +151,7 @@ namespace Gravity
                     {
                         mesgul = false; durum.Ilerle(-1); DurumYaz();
                         if (h != null) Soru.Bilgi(this, ad, "Olmadı: " + h); else { if (s != null) durum.Yaz(s); if (sonra != null) sonra(); }
-                        sonYenile = DateTime.UtcNow; Diskler(null); foreach (var p in P) p.Yenile();
+                        Yenile();
                     }));
                 }
                 catch (InvalidOperationException) { }
@@ -194,10 +165,10 @@ namespace Gravity
             // hem klasör hem içindeki dosya işaretliyse yalnız klasör yeter
             l = l.Where(x => !l.Any(y => y != x && y.Tur == Tur.Klasor && x.Yol.StartsWith(y.Yol + "\\", StringComparison.OrdinalIgnoreCase))).GroupBy(x => x.Yol, StringComparer.OrdinalIgnoreCase).Select(x => x.First()).ToList();
             if (l.Count == 0) { durum.Yaz("Önce bir dosya ya da klasör seç."); return l; }
-            if (degistir) { var k = l.FirstOrDefault(x => Islem.Korunan(x.Yol)); if (k != null) { Soru.Bilgi(this, "Korunan yer", "\"" + k.Yol + "\" Windows için gerekli. Bilgisayar bozulmasın diye buna izin verilmiyor."); return new List<Dugum>(); } }
+            if (degistir) { var k = l.FirstOrDefault(x => Islem.Korunan(x.Yol)); if (k != null) { Soru.Bilgi(this, "Korunan yer", "\"" + k.Baslik + "\" Windows için gerekli. Bilgisayar bozulmasın diye buna izin verilmiyor."); return new List<Dugum>(); } }
             return l;
         }
-        static string Ozet(List<Dugum> l) { return l.Count == 1 ? "\"" + l[0].Ad + "\"" : l.Count + " öğe:\n" + string.Join("\n", l.Take(6).Select(x => "   " + x.Ad)) + (l.Count > 6 ? "\n   … ve " + (l.Count - 6) + " tane daha" : ""); }
+        static string Ozet(List<Dugum> l) { return l.Count == 1 ? "\"" + l[0].Baslik + "\"" : l.Count + " öğe:\n" + string.Join("\n", l.Take(6).Select(x => "   " + x.Baslik)) + (l.Count > 6 ? "\n   … ve " + (l.Count - 6) + " tane daha" : ""); }
         static string Sonuc(string r, string tamam) { if (r == null) return tamam; if (r == "") return "İptal edildi"; throw new IOException(r); }
 
         void Kopyala(bool tasi)
@@ -207,20 +178,20 @@ namespace Gravity
             string e = Islem.Denetle(l.Select(x => x.Yol), h, tasi); if (e != null) { Soru.Bilgi(this, tasi ? "Taşı" : "Kopyala", e); return; }
             if (!Soru.Sor(this, tasi ? "Taşı" : "Kopyala", Ozet(l) + "\n\nHedef:  " + h, tasi ? "Taşı" : "Kopyala")) return;
             var y = l.Select(x => x.Yol).ToList(); var w = Handle;
-            Calistir(tasi ? "Taşınıyor" : "Kopyalanıyor", (i, t) => Sonuc(tasi ? Islem.Tasi(w, y, h) : Islem.Kopyala(w, y, h), y.Count + (tasi ? " öğe taşındı" : " öğe kopyalandı")), () => A.IsaretKaldir(), false);
+            Calistir(tasi ? "Taşınıyor" : "Kopyalanıyor", (i, t) => Sonuc(tasi ? Islem.Tasi(w, y, h) : Islem.Kopyala(w, y, h), y.Count + (tasi ? " öğe taşındı" : " öğe kopyalandı")), () => Degisen(y.Concat(new[] { h })), false);
         }
         void Sil()
         {
             var c = A.Hedefler(); if (c.Count > 0 && c.All(x => x.Tur == Tur.Cop)) { durum.Yaz("Bu öğe zaten çöp kutusunda. Sağ tıkla geri yükleyebilirsin."); return; }
             var l = Hedef(true); if (l.Count == 0 || !Soru.Sor(this, "Sil", Ozet(l) + "\n\nÇöp kutusuna gönderilecek.", "Sil")) return;
-            var y = l.Select(x => x.Yol).ToList(); var w = Handle; Calistir("Siliniyor", (i, t) => Sonuc(Islem.Sil(w, y), y.Count + " öğe silindi"), null, false);
+            var y = l.Select(x => x.Yol).ToList(); var w = Handle; Calistir("Siliniyor", (i, t) => Sonuc(Islem.Sil(w, y), y.Count + " öğe silindi"), () => Degisen(y), false);
         }
         void Yeni()
         {
             string k = A.AcikKlasor(); if (k == null) { durum.Yaz("Önce bir klasör seç."); return; }
             var p = A; string ad = Soru.Gir(this, "Yeni klasör", "Yer:  " + k, "Yeni klasör", -1, s => Islem.AdHatasi(s) ?? (Directory.Exists(Path.Combine(k, s)) || File.Exists(Path.Combine(k, s)) ? "Bu ad zaten var." : null));
             if (ad == null) return;
-            try { Directory.CreateDirectory(Path.Combine(k, ad)); Yenile(); p.Goster(Path.Combine(k, ad)); durum.Yaz("Klasör oluşturuldu: " + ad); }
+            try { Directory.CreateDirectory(Path.Combine(k, ad)); p.Git(k, Path.Combine(k, ad)); P[1 - p.No].Yenile(); durum.Yaz("Klasör oluşturuldu: " + ad); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Soru.Bilgi(this, "Yeni klasör", "Oluşturulamadı: " + e.Message); }
         }
         void AdDegistir()
@@ -230,7 +201,7 @@ namespace Gravity
             {
                 var n = l[0]; string e = null; int sec = n.Tur == Tur.Dosya ? Path.GetFileNameWithoutExtension(n.Ad).Length : -1;
                 string ad = Soru.Gir(this, "Yeniden adlandır", null, n.Ad, sec, s => Islem.AdHatasi(s)); if (ad == null || ad == n.Ad) return;
-                e = Islem.AdDegistir(n.Yol, ad); if (e != null) Soru.Bilgi(this, "Yeniden adlandır", "Olmadı: " + e); Yenile(); return;
+                e = Islem.AdDegistir(n.Yol, ad); if (e != null) Soru.Bilgi(this, "Yeniden adlandır", "Olmadı: " + e); else if (A.GercekMi) A.Git(A.Yer, Path.Combine(Path.GetDirectoryName(n.Yol), ad)); Yenile(); return;
             }
             string k = Soru.Gir(this, "Toplu yeniden adlandır", l.Count + " öğe.   * = eski ad,   # = sıra numarası\nUzantılar değişmez.", "* #", -1, s => s.Contains("#") || s.Contains("*") ? Islem.AdHatasi(s.Replace("*", "a")) : "İçinde * ya da # olmalı."); if (k == null) return;
             int b = l.Count.ToString().Length; var yeni = l.Select((x, i) => Islem.Kalip(k, x.Yol, i + 1, b)).ToList();
@@ -243,12 +214,12 @@ namespace Gravity
             var l = Hedef(); if (l.Count == 0) return; string k = Path.GetDirectoryName(l[0].Yol), on = (l.Count == 1 ? Path.GetFileNameWithoutExtension(l[0].Ad) : Path.GetFileName(k.TrimEnd('\\'))); if (string.IsNullOrEmpty(on)) on = "Arşiv";
             string ad = Soru.Gir(this, "ZIP oluştur", Ozet(l), on + ".zip", on.Length, s => Islem.AdHatasi(s)); if (ad == null) return;
             if (!ad.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) ad += ".zip"; string h = Islem.Bos(k, ad); var y = l.Select(x => x.Yol).ToList();
-            Calistir("ZIP yapılıyor", (i, t) => { var a = Islem.ZipYap(y, h, i, t); if (a.Count > 0) BeginInvoke(new Action(() => Soru.Bilgi(this, "ZIP", "Bu öğeler okunamadığı için eklenmedi:\n" + string.Join("\n", a.Take(10))))); return "ZIP hazır: " + Path.GetFileName(h); });
+            Calistir("ZIP yapılıyor", (i, t) => { var a = Islem.ZipYap(y, h, i, t); if (a.Count > 0) BeginInvoke(new Action(() => Soru.Bilgi(this, "ZIP", "Bu öğeler okunamadığı için eklenmedi:\n" + string.Join("\n", a.Take(10))))); return "ZIP hazır: " + Path.GetFileName(h); }, () => Degisen(new[] { k }));
         }
         void Cikar(Dugum n)
         {
             string h = Islem.Bos(Path.GetDirectoryName(n.Yol), Path.GetFileNameWithoutExtension(n.Ad)), z = n.Yol;
-            Calistir("Arşiv açılıyor", (i, t) => { try { Islem.ZipAc(z, h, i, t); } catch (InvalidDataException e) { throw new IOException(e.Message + " (Arşiv bozuk ya da parolalı olabilir.)"); } return "Çıkarıldı: " + Path.GetFileName(h); });
+            Calistir("Arşiv açılıyor", (i, t) => { try { Islem.ZipAc(z, h, i, t); } catch (InvalidDataException e) { throw new IOException(e.Message + " (Arşiv bozuk ya da parolalı olabilir.)"); } return "Çıkarıldı: " + Path.GetFileName(h); }, () => Degisen(new[] { h }));
         }
         void HashYap(Dugum n) { string[] h = null; Calistir("Hash hesaplanıyor", (i, t) => { h = Islem.Hash(n.Yol, i, t); return null; }, () => { if (h != null) Soru.HashGoster(this, n.Ad, h); }); }
         void Ara()
@@ -258,9 +229,7 @@ namespace Gravity
             List<Dugum> l = null; bool g = Ayar.Acik("gizli", false);
             Calistir("Aranıyor: " + s, (i, t) => { l = Listele.Yollar(Islem.Ara(k, s, g, 2000, t)); return l.Count == 0 ? "Bulunamadı: " + s : l.Count + " sonuç" + (l.Count >= 2000 ? " (ilk 2000)" : ""); }, () =>
             {
-                if (l == null || l.Count == 0) return; Listele.Sirala(l, Ayar.Al("sira", "ad"), Ayar.Acik("ters", false), true);
-                p.Kok.RemoveAll(x => x.Anahtar.StartsWith("ara:")); var n = new Dugum { Tur = Tur.Grup, Anahtar = "ara:" + s, Ad = "Arama: " + s, AltYazi = l.Count + " sonuç • " + k, Simge = "search_file", Acik = true, Cocuk = l };
-                p.Kok.Insert(0, n); p.Secili = n; p.Kur(); p.BasaDon();
+                if (l != null && l.Count > 0) p.AramaGoster(s, k, l);
             });
         }
         void Pano(bool kes)
@@ -275,7 +244,12 @@ namespace Gravity
             var y = Clipboard.GetFileDropList().Cast<string>().ToList(); bool kes = false; var m = Clipboard.GetData("Preferred DropEffect") as MemoryStream;
             if (m != null && m.Length >= 1) kes = (m.ToArray()[0] & 2) != 0;
             string e = Islem.Denetle(y, h, kes); if (kes && e == null && y.Any(Islem.Korunan)) e = "Windows için gerekli bir yer taşınamaz."; if (e != null) { Soru.Bilgi(this, "Yapıştır", e); return; }
-            var w = Handle; Calistir(kes ? "Taşınıyor" : "Kopyalanıyor", (i, t) => { string r = kes ? Islem.Tasi(w, y, h) : Islem.Kopyala(w, y, h); if (kes && r == null) Clipboard.Clear(); return Sonuc(r, y.Count + " öğe yapıştırıldı"); }, null, false);
+            var w = Handle; Calistir(kes ? "Taşınıyor" : "Kopyalanıyor", (i, t) => { string r = kes ? Islem.Tasi(w, y, h) : Islem.Kopyala(w, y, h); if (kes && r == null) Clipboard.Clear(); return Sonuc(r, y.Count + " öğe yapıştırıldı"); }, () => Degisen(y.Concat(new[] { h })), false);
+        }
+        void Birakildi(string[] y, string h, bool tasi)
+        {
+            string e = Islem.Denetle(y, h, tasi); if (e == null && tasi && y.Any(Islem.Korunan)) e = "Windows için gerekli bir yer taşınamaz."; if (e != null) { Soru.Bilgi(this, tasi ? "Taşı" : "Kopyala", e); return; }
+            var w = Handle; Calistir(tasi ? "Taşınıyor" : "Kopyalanıyor", (i, t) => Sonuc(tasi ? Islem.Tasi(w, y, h) : Islem.Kopyala(w, y, h), y.Length + (tasi ? " öğe taşındı" : " öğe kopyalandı")), () => Degisen(y.Concat(new[] { h })), false);
         }
         void Ac(Dugum n)
         {
@@ -284,90 +258,91 @@ namespace Gravity
         }
         void SununlaAc(Dugum n) { Process.Start("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + n.Yol); }
         void SikDegistir(string yol) { var l = Ayar.Liste("sik", VarsayilanSik()); int i = l.FindIndex(x => string.Equals(x, yol, StringComparison.OrdinalIgnoreCase)); if (i >= 0) l.RemoveAt(i); else l.Add(yol); Ayar.Yaz("sik", l); Yenile(); }
-        void GeriYukle(List<Dugum> l) { var y = l.Select(x => (string)x.Kabuk).ToList(); Calistir("Geri yükleniyor", (i, t) => { int c = Islem.GeriYukle(y); Thread.Sleep(400); return c + " öğe eski yerine döndü"; }, null, false); }
+        void GeriYukle(List<Dugum> l) { var y = l.Select(x => x.Yol).ToList(); Calistir("Geri yükleniyor", (i, t) => { int c = Islem.GeriYukle(y); Thread.Sleep(400); return c + " öğe eski yerine döndü"; }, () => Degisen(l.Select(x => x.Yer)), false); }
         void CopBosalt() { var w = Handle; Calistir("Çöp kutusu boşaltılıyor", (i, t) => { int r = Islem.SHEmptyRecycleBin(w, null, 0); return r == 0 ? "Çöp kutusu boşaltıldı" : null; }, null, false); }
 
         // ---------------------------------------------------------------- menüler
 
         List<Oge> OgeListe(Dugum n)
         {
-            var l = new List<Oge>(); var p = A; bool cok = p.Isaretli.Count > 1;
-            if (n.Tur == Tur.Cop) { l.Add(new Oge("t_refresh", "Geri yükle", () => GeriYukle(p.Hedefler().Where(x => x.Tur == Tur.Cop).ToList()))); return l; }
-            if (n.Tur == Tur.Grup)
+            var l = new List<Oge>(); var p = A; bool cok = p.Secim.Count > 1, pano = false; try { pano = Clipboard.ContainsFileDropList(); } catch (ExternalException) { }
+            if (p.Yer == Panel.COP) { if (n != null) l.Add(new Oge("t_refresh", "Geri yükle", () => GeriYukle(p.Hedefler()))); l.Add(new Oge("t_delete", "Kutuyu boşalt", CopBosalt)); return l; }
+            if (n == null)
             {
-                l.Add(new Oge("t_refresh", "Yenile", Yenile));
-                if (n.Anahtar == "cop") l.Add(new Oge("t_delete", "Çöp kutusunu boşalt", CopBosalt));
-                if (n.Anahtar.StartsWith("ara:")) l.Add(new Oge("c_mark", "Aramayı kapat", () => { p.Kok.Remove(n); p.Kur(); }));
-                return l;
+                if (p.GercekMi) { l.Add(new Oge("c_new", "Yeni klasör", Yeni)); if (pano) l.Add(new Oge("c_clipboard", "Yapıştır", Yapistir)); l.Add(new Oge("search_file", "Burada ara", Ara)); }
+                l.Add(new Oge("t_selectall", "Tümünü seç", p.TumunuSec)); l.Add(new Oge("t_refresh", "Yenile", TamYenile)); if (p.GercekMi) l.Add(new Oge("t_info", "Özellikler", () => Islem.Ozellik(Handle, p.Yer))); return l;
             }
-            if (n.Tur == Tur.Dosya && !cok) { l.Add(new Oge(n.Simge, "Aç", () => Ac(n))); l.Add(new Oge("t_openwith", "Şununla aç…", () => SununlaAc(n))); }
-            l.Add(new Oge("t_info", "Özellikler", () => { if (cok) { var h = Hedef(); Soru.Bilgi(this, "Özellikler", h.Count + " öğe\nDosyaların toplamı: " + Listele.BoyutYaz(h.Sum(x => x.Boyut))); } else Islem.Ozellik(Handle, n.Yol); }));
-            if (n.Tur == Tur.Dosya && !cok) l.Add(new Oge("c_hash", "Hash (SHA-256/MD5)", () => HashYap(n)));
-            if (!cok) l.Add(new Oge("c_panes", p.No == 0 ? "Sağda göster" : "Solda göster", () => P[1 - p.No].Goster(n.Yol, true)));
+            if (!cok)
+            {
+                if (n.Tur == Tur.Dosya) { l.Add(new Oge("file", "Aç", () => Ac(n))); l.Add(new Oge("t_openwith", "Birlikte aç…", () => SununlaAc(n))); } else l.Add(new Oge("folder", "Aç", () => p.Git(n.Yol)));
+                if (n.KlasorMu) l.Add(new Oge("c_panes", p.No == 0 ? "Sağ panelde aç" : "Sol panelde aç", () => P[1 - p.No].Git(n.Yol)));
+                if (n.Yer != null) l.Add(new Oge("folder", "Bulunduğu klasörü aç", () => p.Git(n.Yer, n.Yol)));
+            }
             if (n.DosyaMi)
             {
-                l.Add(new Oge("t_rename", cok ? "Toplu yeniden adlandır" : "Yeniden adlandır", AdDegistir));
-                l.Add(new Oge("t_copy", "Kopyala (diğer panele)", () => Kopyala(false))); l.Add(new Oge("t_move", "Taşı (diğer panele)", () => Kopyala(true)));
-                l.Add(new Oge("c_clipboard", "Panoya kopyala", () => Pano(false))); l.Add(new Oge("t_move", "Kes", () => Pano(true)));
+                l.Add(new Oge("t_move", "Kes", () => Pano(true))); l.Add(new Oge("c_clipboard", "Kopyala", () => Pano(false)));
+                l.Add(new Oge("t_copy", "Diğer panele kopyala", () => Kopyala(false))); l.Add(new Oge("t_move", "Diğer panele taşı", () => Kopyala(true)));
+                l.Add(new Oge("t_rename", cok ? "Toplu yeniden adlandır" : "Yeniden adlandır", AdDegistir)); l.Add(new Oge("t_delete", "Sil", Sil));
+                if (n.Uzanti == "zip" && n.Tur == Tur.Dosya && !cok) l.Add(new Oge("t_extract", "Arşivi çıkar", () => Cikar(n))); l.Add(new Oge("t_zip", "ZIP yap", ZipYap));
+                if (n.Tur == Tur.Dosya && !cok) l.Add(new Oge("c_hash", "Hash (SHA-256/MD5)", () => HashYap(n)));
             }
-            if (n.KlasorMu) { bool v = false; try { v = Clipboard.ContainsFileDropList(); } catch (ExternalException) { } if (v) l.Add(new Oge("t_extract", "Buraya yapıştır", Yapistir)); l.Add(new Oge("c_new", "Yeni klasör", Yeni)); l.Add(new Oge("search_file", "Burada ara", Ara)); }
-            if (n.DosyaMi)
-            {
-                l.Add(new Oge("t_delete", "Sil", Sil));
-                if (n.Uzanti == "zip" && !cok) l.Add(new Oge("t_extract", "Arşivi çıkar", () => Cikar(n)));
-                l.Add(new Oge("t_zip", "ZIP oluştur", ZipYap));
-            }
-            if (n.KlasorMu) { bool v = Ayar.Liste("sik", VarsayilanSik()).Any(x => string.Equals(x, n.Yol, StringComparison.OrdinalIgnoreCase)); l.Add(new Oge("star", v ? "Sık kullanılanlardan çıkar" : "Sık kullanılanlara ekle", () => SikDegistir(n.Yol))); }
+            if (n.KlasorMu && !cok) { bool v = Ayar.Liste("sik", VarsayilanSik()).Any(x => string.Equals(x, n.Yol, StringComparison.OrdinalIgnoreCase)); l.Add(new Oge("star", v ? "Hızlı erişimden çıkar" : "Hızlı erişime ekle", () => SikDegistir(n.Yol))); }
+            if (!cok) l.Add(new Oge("t_info", "Özellikler", () => Islem.Ozellik(Handle, n.Yol)));
             return l;
         }
-        void OgeMenusu(Dugum n, Point e) { Menuler.Goster(this, e, A.Isaretli.Count > 1 ? A.Isaretli.Count + " öğe" : n.Ad, OgeListe(n)); }
+        void SolMenusu(string y, bool sik, Point e)
+        {
+            var l = new List<Oge>(); for (int i = 0; i < 2; i++) { var q = P[i]; l.Add(new Oge("folder", i == 0 ? "Sol panelde aç" : "Sağ panelde aç", () => { q.Git(y); q.Focus(); })); }
+            if (sik) l.Add(new Oge("star", "Hızlı erişimden çıkar", () => SikDegistir(y))); if (y == Panel.COP) l.Add(new Oge("t_delete", "Kutuyu boşalt", CopBosalt)); if (Directory.Exists(y)) l.Add(new Oge("t_info", "Özellikler", () => Islem.Ozellik(Handle, y))); Menuler.Goster(this, e, null, l);
+        }
+        void TamYenile() { foreach (var p in P) if (p.GercekMi) Boyutlar.Bayat(p.Yer); Yenile(); }
+        void OgeMenusu(Dugum n, Point e) { Menuler.Goster(this, e, n == null ? A.Baslik : A.Secim.Count > 1 ? A.Secim.Count + " öğe" : n.Baslik, OgeListe(n)); }
 
         void SiralaMenu(Point e)
         {
-            string s = Ayar.Al("sira", "ad"); bool t = Ayar.Acik("ters", false); Action<string, string> k = (a, b) => { Ayar.Yaz(a, b); foreach (var p in P) p.Yenile(); };
-            Func<string, string, Oge> o = (id, ad) => new Oge(s == id ? "c_mark" : null, ad, () => k("sira", id));
-            Menuler.Goster(this, e, "Sıralama", new[] { o("ad", "Ada göre"), o("boyut", "Boyuta göre"), o("tarih", "Tarihe göre"), o("tur", "Türe göre"), new Oge(t ? "c_mark" : null, "Tersten sırala", () => k("ters", t ? "0" : "1")), new Oge(Ayar.Acik("klasorOnce", true) ? "c_mark" : null, "Klasörler önce", () => k("klasorOnce", Ayar.Acik("klasorOnce", true) ? "0" : "1")) });
+            var p = A; Func<string, string, Oge> o = (id, ad) => new Oge(p.Sira == id ? "c_mark" : null, ad, () => { if (p.Sira != id) p.SiraSec(id); });
+            Menuler.Goster(this, e, "Sırala", new[] { o("ad", "Ada göre"), o("boyut", "Boyuta göre"), o("tarih", "Tarihe göre"), o("tur", "Türe göre"), new Oge(p.Ters ? "c_mark" : null, "Tersten", () => p.SiraSec(p.Sira)), new Oge(Ayar.Acik("klasorOnce", true) ? "c_mark" : null, "Klasörler önce", () => { Ayar.Yaz("klasorOnce", !Ayar.Acik("klasorOnce", true)); foreach (var q in P) q.Diz(); }) });
         }
         void AnaMenu(Point e)
         {
             Menuler.Goster(this, e, null, new[] { new Oge("c_settings", "Ayarlar", Ayarlar), new Oge("apps", "Düğmeleri ayarla", DugmeAyarla), new Oge("t_extract", "Yapıştır", Yapistir), new Oge("t_selectall", "Tümünü seç", () => A.TumunuSec()),
-                new Oge("c_panes", "Panelleri değiştir", () => { string a = P[0].AcikKlasor(), b = P[1].AcikKlasor(); if (b != null) P[0].Goster(b, true); if (a != null) P[1].Goster(a, true); }), new Oge("t_refresh", "Yenile", Yenile),
-                new Oge("t_info", "Hakkında", () => Soru.Bilgi(this, "Gravity Manager", "Gravity Manager PC " + Surum + "\n\nTelefondaki Gravity Manager'ın Windows sürümü. Ücretsiz, reklamsız.\n\nKısayollar:\nF2 ad değiştir, F5 kopyala, F6 taşı, F7 yeni klasör, Del sil\nTab diğer panel, Boşluk işaretle, Ctrl+A tümü\nCtrl+C / X / V pano, Ctrl+F ara, Ctrl+H gizli dosyalar, Ctrl+R yenile")) });
+                new Oge("c_panes", "Panelleri değiştir", () => { string a = P[0].Yer, b = P[1].Yer; if (a.StartsWith(Panel.ARA) || b.StartsWith(Panel.ARA)) return; P[0].Git(b); P[1].Git(a); }), new Oge("t_refresh", "Yenile", TamYenile),
+                new Oge("t_info", "Hakkında", () => Soru.Bilgi(this, "Gravity Manager", "Gravity Manager PC " + Surum + "\n\nÜcretsiz, reklamsız dosya yöneticisi.\n\nKısayollar:\nEnter aç, Backspace / Alt+Sol geri, Alt+Yukarı üst klasör\nF2 ad değiştir, F5 yenile, Del sil, Ctrl+Shift+N yeni klasör\nCtrl+C / X / V, Ctrl+A tümü, Ctrl+F ara, Ctrl+H gizli dosyalar\nTab diğer panel. Dosyaları fareyle sürükleyebilirsin (Ctrl kopyalar, Shift taşır).")) });
         }
         void Ayarlar()
         {
-            string[] k = { "gizli", "klasorOnce", "kucukResim", "kilavuz", "seritYazi", "sonKlasor" }, a = { "Gizli dosyaları göster", "Klasörler önce", "Küçük resimler", "Ağaç çizgileri", "Araç şeridinde yazılar", "Açılışta son klasörler" };
+            string[] k = { "gizli", "klasorOnce", "klasorBoyut", "kucukResim", "sonKlasor" }, a = { "Gizli dosyaları göster", "Klasörler önce", "Klasörlerin boyutunu hesapla", "Resim ve videolarda küçük resim", "Açılışta son klasörler" };
             var r = Soru.Secenek(this, "Ayarlar", a, k.Select(x => Ayar.Acik(x, x != "gizli")).ToList()); if (r == null) return;
             for (int i = 0; i < k.Length; i++) Ayar.Yaz(k[i], r[i]); SayimSifirla(); SeritKur(); Yenile();
         }
-        void SayimSifirla() { foreach (var p in P) foreach (var n in p.Satir) { n.KlasorSay = -1; n.SayimIstendi = false; } }
+        void SayimSifirla() { foreach (var p in P) p.SayimSifirla(); }
         void Gizli() { bool g = !Ayar.Acik("gizli", false); Ayar.Yaz("gizli", g); SayimSifirla(); SeritKur(); Yenile(); durum.Yaz(g ? "Gizli dosyalar gösteriliyor" : "Gizli dosyalar gizlendi"); }
 
-        const string VarSerit = "zip|sil|yeni|kopya|tasi|gizli|sirala|ara|ayar";
+        const string VarSerit = "yeni|kopya|tasi|ad|sil|zip|sirala|gizli|ara|ayar";
         Dictionary<string, Oge> Araclar()
         {
             return new Dictionary<string, Oge> {
-                { "zip", new Oge("t_zip", "ZIP yap", ZipYap) }, { "sil", new Oge("t_delete", "Sil", Sil) }, { "yeni", new Oge("c_new", "Yeni", Yeni) }, { "kopya", new Oge("t_copy", "Kopyala", () => Kopyala(false)) }, { "tasi", new Oge("t_move", "Taşı", () => Kopyala(true)) },
-                { "gizli", new Oge("c_hidden", Ayar.Acik("gizli", false) ? "Gizle" : "Gizliler", Gizli) }, { "sirala", new Oge("c_sort", "Sıralama", () => SiralaMenu(Cursor.Position)) }, { "ara", new Oge("search_file", "Ara", Ara) }, { "ayar", new Oge("c_settings", "Ayarlar", Ayarlar) },
-                { "ust", new Oge("t_up", "Üst klasör", () => A.Uste()) }, { "ad", new Oge("t_rename", "Ad değiştir", AdDegistir) }, { "tumu", new Oge("t_selectall", "Tümünü seç", () => A.TumunuSec()) }, { "yenile", new Oge("t_refresh", "Yenile", Yenile) }, { "yapistir", new Oge("t_extract", "Yapıştır", Yapistir) } };
+                { "zip", new Oge("t_zip", "ZIP yap", ZipYap) }, { "sil", new Oge("t_delete", "Sil", Sil) }, { "yeni", new Oge("c_new", "Yeni klasör", Yeni) }, { "kopya", new Oge("t_copy", "Kopyala", () => Kopyala(false)) }, { "tasi", new Oge("t_move", "Taşı", () => Kopyala(true)) },
+                { "gizli", new Oge("c_hidden", Ayar.Acik("gizli", false) ? "Gizle" : "Gizliler", Gizli) }, { "sirala", new Oge("c_sort", "Sırala", () => SiralaMenu(Cursor.Position)) }, { "ara", new Oge("search_file", "Ara", Ara) }, { "ayar", new Oge("c_settings", "Ayarlar", Ayarlar) },
+                { "ust", new Oge("t_up", "Üst klasör", () => A.Yukari()) }, { "ad", new Oge("t_rename", "Ad değiştir", AdDegistir) }, { "tumu", new Oge("t_selectall", "Tümünü seç", () => A.TumunuSec()) }, { "yenile", new Oge("t_refresh", "Yenile", TamYenile) }, { "yapistir", new Oge("t_extract", "Yapıştır", Yapistir) } };
         }
-        void SeritKur() { var a = Araclar(); serit.Ogeler = Ayar.Liste("serit", VarSerit).Where(a.ContainsKey).Select(x => a[x]).ToList(); serit.Ogeler.Add(new Oge("apps", "Düğmeler", DugmeAyarla)); serit.Invalidate(); }
+        void SeritKur() { var a = Araclar(); serit.Ogeler = Ayar.Liste("arac", VarSerit).Where(a.ContainsKey).Select(x => a[x]).ToList(); serit.Invalidate(); }
         void DugmeAyarla()
         {
-            var a = Araclar(); var v = Ayar.Liste("serit", VarSerit).Where(a.ContainsKey).ToList(); var k = v.Concat(a.Keys.Where(x => !v.Contains(x))).ToList();
-            var r = Soru.Secenek(this, "Düğmeleri ayarla", k.Select(x => a[x].Ad).ToList(), k.Select(v.Contains).ToList()); if (r != null) { Ayar.Yaz("serit", k.Where((x, i) => r[i])); SeritKur(); }
+            var a = Araclar(); var v = Ayar.Liste("arac", VarSerit).Where(a.ContainsKey).ToList(); var k = v.Concat(a.Keys.Where(x => !v.Contains(x))).ToList();
+            var r = Soru.Secenek(this, "Düğmeleri ayarla", k.Select(x => a[x].Ad).ToList(), k.Select(v.Contains).ToList()); if (r != null) { Ayar.Yaz("arac", k.Where((x, i) => r[i])); SeritKur(); }
         }
 
         protected override bool ProcessCmdKey(ref Message m, Keys k)
         {
+            if (ActiveControl is TextBox) return base.ProcessCmdKey(ref m, k);
             Action i = null;
             switch (k)
             {
                 case Keys.F2: i = AdDegistir; break;
-                case Keys.F5: i = () => Kopyala(false); break;
-                case Keys.F6: i = () => Kopyala(true); break;
-                case Keys.F7: case Keys.Control | Keys.Shift | Keys.N: i = Yeni; break;
-                case Keys.Delete: case Keys.F8: i = Sil; break;
+                case Keys.F5: case Keys.Control | Keys.R: i = TamYenile; break;
+                case Keys.Control | Keys.Shift | Keys.N: i = Yeni; break;
+                case Keys.Delete: i = Sil; break;
                 case Keys.Tab: i = () => B.Focus(); break;
                 case Keys.Control | Keys.C: i = () => Pano(false); break;
                 case Keys.Control | Keys.X: i = () => Pano(true); break;
@@ -375,7 +350,6 @@ namespace Gravity
                 case Keys.Control | Keys.A: i = () => A.TumunuSec(); break;
                 case Keys.Control | Keys.F: case Keys.F3: i = Ara; break;
                 case Keys.Control | Keys.H: i = Gizli; break;
-                case Keys.Control | Keys.R: i = Yenile; break;
             }
             if (i == null) return base.ProcessCmdKey(ref m, k); i(); return true;
         }

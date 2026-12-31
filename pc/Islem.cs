@@ -23,7 +23,7 @@ namespace Gravity
 
         /// Kopyala / taşı / sil işini Windows'un kendi motoru yapar: ilerleme, çakışma sorusu ve yönetici izni oradan gelir.
         /// Dönüş: null = tamam, "" = kullanıcı vazgeçti, diğer = hata yazısı
-        static string Kabuk(IntPtr sahip, uint is_, IEnumerable<string> kaynak, string hedef, ushort bayrak)
+        static string Yaptir(IntPtr sahip, uint is_, IEnumerable<string> kaynak, string hedef, ushort bayrak)
         {
             var s = new SHFILEOPSTRUCT { hwnd = sahip, wFunc = is_, pFrom = string.Join("\0", kaynak) + "\0\0", pTo = hedef == null ? null : hedef + "\0\0", fFlags = bayrak };
             int r = SHFileOperationW(ref s);
@@ -50,16 +50,16 @@ namespace Gravity
             string e = Denetle(k, h, false); if (e != null) return e;
             // aynı klasöre kopyalanıyorsa "- Kopya" adı verilir, üzerine yazılmaz
             bool ayni = k.Any(x => string.Equals(Uc(Path.GetDirectoryName(Path.GetFullPath(x)) ?? ""), Uc(Path.GetFullPath(h)), StringComparison.OrdinalIgnoreCase));
-            return Kabuk(s, 2, k, h, (ushort)(GERIAL | KLASORSORMA | (ayni ? ADVER : 0) | (sessiz ? 0x414 : 0)));
+            return Yaptir(s, 2, k, h, (ushort)(GERIAL | KLASORSORMA | (ayni ? ADVER : 0) | (sessiz ? 0x414 : 0)));
         }
         public static string Tasi(IntPtr s, IList<string> k, string h, bool sessiz = false)
         {
-            return Denetle(k, h, true) ?? Kabuk(s, 1, k, h, (ushort)(GERIAL | KLASORSORMA | (sessiz ? 0x414 : 0)));
+            return Denetle(k, h, true) ?? Yaptir(s, 1, k, h, (ushort)(GERIAL | KLASORSORMA | (sessiz ? 0x414 : 0)));
         }
         /// Çöp kutusuna gönderir; çöp kutusu olmayan yerde (USB bellek) Windows kalıcı silmeyi ayrıca sorar.
         public static string Sil(IntPtr s, IList<string> k, bool sessiz = false)
         {
-            return Kabuk(s, 3, k, null, (ushort)(GERIAL | SORMA | (sessiz ? 0x404 : KALICIUYAR)));
+            return Yaptir(s, 3, k, null, (ushort)(GERIAL | SORMA | (sessiz ? 0x404 : KALICIUYAR)));
         }
 
         static readonly Environment.SpecialFolder[] ozel = { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.UserProfile, Environment.SpecialFolder.CommonApplicationData, Environment.SpecialFolder.System };
@@ -70,7 +70,7 @@ namespace Gravity
             if (y.Length <= 3) return true;
             string win = Uc(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
             if (y.StartsWith(win, StringComparison.OrdinalIgnoreCase)) return true;
-            return ozel.Select(x => Environment.GetFolderPath(x)).Where(x => x.Length > 0).Any(x => Uc(x).StartsWith(y, StringComparison.OrdinalIgnoreCase));
+            return ozel.Select(x => Environment.GetFolderPath(x)).Concat(Gravity.Kabuk.Bilinen).Where(x => x.Length > 0).Any(x => Uc(x).StartsWith(y, StringComparison.OrdinalIgnoreCase));
         }
 
         public static string AdHatasi(string ad)

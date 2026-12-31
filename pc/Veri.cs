@@ -7,21 +7,17 @@ using System.Text;
 
 namespace Gravity
 {
-    enum Tur { Disk, Grup, Klasor, Dosya, Bilgi, Cop }
+    enum Tur { Disk, Klasor, Dosya, Cop }
 
     sealed class Dugum
     {
-        public Tur Tur; public string Ad, Yol, AltYazi, Simge, Anahtar, Sag1, Sag2;
-        public long Boyut; public DateTime Tarih; public float Doluluk = -1;
-        public int KlasorSay = -1, DosyaSay; public bool SayimIstendi;
-        public bool Acik, Yukleniyor; public int Nesil;
-        public List<Dugum> Cocuk = new List<Dugum>(); public Dugum Ust; public int Derinlik;
-        public object Kabuk; // geri dönüşüm kutusu öğesinin gerçek yolu
+        public Tur Tur; public string Ad, Gorunen, Yol, Yer, Fs; public long Boyut, Bos; public DateTime Tarih, Olusma;
+        public bool Ozel, IkonIstendi, SayimIstendi; public System.Drawing.Bitmap Ikon; public int KlasorSay = -1, DosyaSay;
         public bool DosyaMi => Tur == Tur.Klasor || Tur == Tur.Dosya;
         public bool KlasorMu => Tur == Tur.Klasor || Tur == Tur.Disk;
-        public bool Acilir => Tur == Tur.Klasor || Tur == Tur.Disk || Tur == Tur.Grup;
+        public string Baslik => Gorunen ?? Ad;
         public string Uzanti => Ad == null ? "" : Path.GetExtension(Ad).TrimStart('.').ToLowerInvariant();
-        public bool Icinde(Dugum a) { for (var t = this; t != null; t = t.Ust) if (t == a) return true; return false; }
+        public string Icerik => (KlasorSay == 0 && DosyaSay == 0) ? "Boş" : KlasorSay == 0 ? DosyaSay + " dosya" : DosyaSay == 0 ? KlasorSay + " klasör" : KlasorSay + " klasör, " + DosyaSay + " dosya";
     }
 
     static class Ayar
@@ -65,25 +61,16 @@ namespace Gravity
             return x.ToString(x < 10 ? "0.0" : "0") + " " + u[i];
         }
 
-        static readonly Dictionary<string, string> tur = new Dictionary<string, string>();
-        static Listele()
-        {
-            Action<string, string> e = (s, l) => { foreach (var x in l.Split(' ')) tur[x] = s; };
-            e("file_image", "jpg jpeg png gif bmp webp heic svg ico tif tiff"); e("file_video", "mp4 mkv avi mov webm 3gp m4v wmv ts mpg mpeg flv");
-            e("file_audio", "mp3 m4a ogg opus wav flac aac wma amr mid"); e("file_archive", "zip rar 7z tar gz xz bz2 tgz iso cab img");
-            e("file_doc", "doc docx odt rtf"); e("file_pdf", "pdf"); e("file_sheet", "xls xlsx ods csv"); e("file_apk", "apk apks xapk");
-            e("file_text", "txt md log ini json xml html htm css js cs java py kt c cpp h bat cmd ps1 yml yaml srt"); e("apps", "exe msi");
-        }
-        public static string SimgeBul(string uzanti) { string s; return tur.TryGetValue(uzanti, out s) ? s : "file"; }
-
         public static bool Gizli(FileAttributes a) { return (a & (FileAttributes.Hidden | FileAttributes.System)) != 0; }
 
         public static Dugum Yap(FileSystemInfo i)
         {
             bool k = (i.Attributes & FileAttributes.Directory) != 0;
-            var n = new Dugum { Ad = i.Name, Yol = i.FullName, Tur = k ? Tur.Klasor : Tur.Dosya, Tarih = i.LastWriteTime };
-            if (!k) { n.Boyut = ((FileInfo)i).Length; n.Sag1 = BoyutYaz(n.Boyut); n.Sag2 = n.Tarih.ToString("dd.MM.yyyy"); }
-            n.Simge = k ? "folder" : SimgeBul(n.Uzanti);
+            var n = new Dugum { Ad = i.Name, Yol = i.FullName, Tur = k ? Tur.Klasor : Tur.Dosya, Tarih = i.LastWriteTime, Olusma = i.CreationTime };
+            if (!k) n.Boyut = ((FileInfo)i).Length;
+            // Windows bazı klasörlere Türkçe ad ve özel simge verir (Downloads -> İndirilenler)
+            if (k && (i.Attributes & (FileAttributes.ReadOnly | FileAttributes.System)) != 0) { n.Ozel = true; n.Gorunen = Kabuk.Ad(n.Yol, n.Ad); }
+            if (!k) { string u = n.Uzanti; n.Ozel = u == "exe" || u == "lnk" || u == "ico" || u == "url"; if (u == "lnk" || u == "url") n.Gorunen = Path.GetFileNameWithoutExtension(n.Ad); }
             return n;
         }
 
@@ -98,16 +85,17 @@ namespace Gravity
         /// sira: ad, boyut, tarih, tur
         public static void Sirala(List<Dugum> l, string sira, bool ters, bool klasorOnce)
         {
+            var boy = new Dictionary<Dugum, long>(); if (sira == "boyut") foreach (var n in l) boy[n] = n.Tur == Tur.Klasor ? Boyutlar.Bilinen(n.Yol) : n.Boyut;
             l.Sort((a, b) =>
             {
                 if (klasorOnce && a.KlasorMu != b.KlasorMu) return a.KlasorMu ? -1 : 1;
                 int c = 0;
-                if (sira == "boyut") c = a.Boyut.CompareTo(b.Boyut);
+                if (sira == "boyut") c = boy[a].CompareTo(boy[b]);
                 else if (sira == "tarih") c = a.Tarih.CompareTo(b.Tarih);
-                else if (sira == "tur") c = string.Compare(a.Uzanti, b.Uzanti, StringComparison.Ordinal);
-                if (c == 0) c = StrCmpLogicalW(a.Ad, b.Ad);
-                if (c == 0) c = string.CompareOrdinal(a.Yol, b.Yol);
-                return ters ? -c : c;
+                else if (sira == "tur") c = a.Tur == Tur.Klasor && b.Tur == Tur.Klasor ? (a.KlasorSay + a.DosyaSay).CompareTo(b.KlasorSay + b.DosyaSay) : string.Compare(a.Uzanti, b.Uzanti, StringComparison.Ordinal);
+                if (c != 0) return ters ? -c : c;
+                c = StrCmpLogicalW(a.Baslik, b.Baslik); if (c == 0) c = string.CompareOrdinal(a.Yol, b.Yol);
+                return ters && sira == "ad" ? -c : c;
             });
         }
 
@@ -115,20 +103,13 @@ namespace Gravity
         {
             var l = new List<Dugum>();
             foreach (var d in DriveInfo.GetDrives())
-            {
-                var n = new Dugum { Tur = Tur.Disk, Yol = d.Name, Anahtar = "disk:" + d.Name, AltYazi = d.Name, Simge = "sdcard" };
                 try
                 {
-                    if (d.DriveType == DriveType.Removable) n.Simge = "usb"; else if (d.DriveType == DriveType.Network) n.Simge = "lan";
                     if (!d.IsReady) continue;
-                    n.Ad = d.VolumeLabel.Length > 0 ? d.VolumeLabel : d.DriveType == DriveType.Removable ? "USB bellek" : d.DriveType == DriveType.CDRom ? "CD / DVD" : d.DriveType == DriveType.Network ? "Ağ sürücüsü" : "Yerel Disk";
-                    n.AltYazi = d.Name + " • " + d.DriveFormat;
-                    n.Sag1 = BoyutYaz(d.AvailableFreeSpace) + " boş"; n.Sag2 = BoyutYaz(d.TotalSize);
-                    n.Doluluk = d.TotalSize > 0 ? 1f - (float)d.TotalFreeSpace / d.TotalSize : 0;
-                    l.Add(n);
+                    string ad = d.VolumeLabel.Length > 0 ? d.VolumeLabel : d.DriveType == DriveType.Removable ? "USB bellek" : d.DriveType == DriveType.CDRom ? "CD / DVD" : d.DriveType == DriveType.Network ? "Ağ sürücüsü" : "Yerel Disk";
+                    l.Add(new Dugum { Tur = Tur.Disk, Yol = d.Name, Ad = d.Name, Gorunen = ad + " (" + d.Name.TrimEnd('\\') + ")", Fs = d.DriveFormat, Boyut = d.TotalSize, Bos = d.AvailableFreeSpace, Ozel = true });
                 }
                 catch (IOException) { } catch (UnauthorizedAccessException) { }
-            }
             return l;
         }
 
@@ -140,8 +121,7 @@ namespace Gravity
                 {
                     FileSystemInfo i = Directory.Exists(y) ? new DirectoryInfo(y) : File.Exists(y) ? (FileSystemInfo)new FileInfo(y) : null;
                     if (i == null) continue;
-                    var n = Yap(i); if (i.FullName.Length <= 3) n.Ad = i.FullName;
-                    n.AltYazi = Path.GetDirectoryName(y); l.Add(n);
+                    var n = Yap(i); n.Yer = Path.GetDirectoryName(y); l.Add(n);
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException) { }
             return l;
@@ -173,12 +153,10 @@ namespace Gravity
             dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
             foreach (dynamic i in sh.NameSpace(10).Items())
             {
-                string nereden = Convert.ToString(i.ExtendedProperty("System.Recycle.DeletedFrom"));
-                bool k = i.IsFolder && Directory.Exists((string)i.Path);
-                var n = new Dugum { Tur = Tur.Cop, Ad = (string)i.Name, Yol = (string)i.Path, Kabuk = (string)i.Path, AltYazi = nereden };
-                try { object t = i.ExtendedProperty("System.Recycle.DateDeleted"); if (t is DateTime) { n.Tarih = ((DateTime)t).ToLocalTime(); n.Sag2 = n.Tarih.ToString("dd.MM.yyyy"); } } catch (COMException) { }
-                if (!k) { try { n.Boyut = new FileInfo(n.Yol).Length; n.Sag1 = BoyutYaz(n.Boyut); } catch (IOException) { } }
-                n.Simge = k ? "folder" : SimgeBul(Path.GetExtension(n.Yol).TrimStart('.').ToLowerInvariant());
+                string y = (string)i.Path; bool k = i.IsFolder && Directory.Exists(y);
+                var n = new Dugum { Tur = Tur.Cop, Ad = (string)i.Name, Yol = y, Yer = Convert.ToString(i.ExtendedProperty("System.Recycle.DeletedFrom")), Ozel = true };
+                try { object t = i.ExtendedProperty("System.Recycle.DateDeleted"); if (t is DateTime) n.Tarih = ((DateTime)t).ToLocalTime(); } catch (COMException) { }
+                try { n.Boyut = k ? -1 : new FileInfo(y).Length; } catch (IOException) { }
                 l.Add(n);
             }
             l.Sort((a, b) => b.Tarih.CompareTo(a.Tarih));
