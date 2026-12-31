@@ -95,7 +95,7 @@ namespace Gravity
         public Oge(string s, string a, Action i) { Simge = s; Ad = a; Is = i; }
     }
 
-    static class Menu
+    static class Menuler
     {
         public static ContextMenuStrip Son;
         /// Başlıklı, renkli simgeli menü (telefondaki showIconMenu).

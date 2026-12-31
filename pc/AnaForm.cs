@@ -311,17 +311,17 @@ namespace Gravity
             if (n.KlasorMu) { bool v = Ayar.Liste("sik", VarsayilanSik()).Any(x => string.Equals(x, n.Yol, StringComparison.OrdinalIgnoreCase)); l.Add(new Oge("star", v ? "Sık kullanılanlardan çıkar" : "Sık kullanılanlara ekle", () => SikDegistir(n.Yol))); }
             return l;
         }
-        void OgeMenusu(Dugum n, Point e) { Menu.Goster(this, e, A.Isaretli.Count > 1 ? A.Isaretli.Count + " öğe" : n.Ad, OgeListe(n)); }
+        void OgeMenusu(Dugum n, Point e) { Menuler.Goster(this, e, A.Isaretli.Count > 1 ? A.Isaretli.Count + " öğe" : n.Ad, OgeListe(n)); }
 
         void SiralaMenu(Point e)
         {
             string s = Ayar.Al("sira", "ad"); bool t = Ayar.Acik("ters", false); Action<string, string> k = (a, b) => { Ayar.Yaz(a, b); foreach (var p in P) p.Yenile(); };
             Func<string, string, Oge> o = (id, ad) => new Oge(s == id ? "c_mark" : null, ad, () => k("sira", id));
-            Menu.Goster(this, e, "Sıralama", new[] { o("ad", "Ada göre"), o("boyut", "Boyuta göre"), o("tarih", "Tarihe göre"), o("tur", "Türe göre"), new Oge(t ? "c_mark" : null, "Tersten sırala", () => k("ters", t ? "0" : "1")), new Oge(Ayar.Acik("klasorOnce", true) ? "c_mark" : null, "Klasörler önce", () => k("klasorOnce", Ayar.Acik("klasorOnce", true) ? "0" : "1")) });
+            Menuler.Goster(this, e, "Sıralama", new[] { o("ad", "Ada göre"), o("boyut", "Boyuta göre"), o("tarih", "Tarihe göre"), o("tur", "Türe göre"), new Oge(t ? "c_mark" : null, "Tersten sırala", () => k("ters", t ? "0" : "1")), new Oge(Ayar.Acik("klasorOnce", true) ? "c_mark" : null, "Klasörler önce", () => k("klasorOnce", Ayar.Acik("klasorOnce", true) ? "0" : "1")) });
         }
         void AnaMenu(Point e)
         {
-            Menu.Goster(this, e, null, new[] { new Oge("c_settings", "Ayarlar", Ayarlar), new Oge("apps", "Düğmeleri ayarla", DugmeAyarla), new Oge("t_extract", "Yapıştır", Yapistir), new Oge("t_selectall", "Tümünü seç", () => A.TumunuSec()),
+            Menuler.Goster(this, e, null, new[] { new Oge("c_settings", "Ayarlar", Ayarlar), new Oge("apps", "Düğmeleri ayarla", DugmeAyarla), new Oge("t_extract", "Yapıştır", Yapistir), new Oge("t_selectall", "Tümünü seç", () => A.TumunuSec()),
                 new Oge("c_panes", "Panelleri değiştir", () => { string a = P[0].AcikKlasor(), b = P[1].AcikKlasor(); if (b != null) P[0].Goster(b, true); if (a != null) P[1].Goster(a, true); }), new Oge("t_refresh", "Yenile", Yenile),
                 new Oge("t_info", "Hakkında", () => Soru.Bilgi(this, "Gravity Manager", "Gravity Manager PC " + Surum + "\n\nTelefondaki Gravity Manager'ın Windows sürümü. Ücretsiz, reklamsız.\n\nKısayollar:\nF2 ad değiştir, F5 kopyala, F6 taşı, F7 yeni klasör, Del sil\nTab diğer panel, Boşluk işaretle, Ctrl+A tümü\nCtrl+C / X / V pano, Ctrl+F ara, Ctrl+H gizli dosyalar, Ctrl+R yenile")) });
         }
