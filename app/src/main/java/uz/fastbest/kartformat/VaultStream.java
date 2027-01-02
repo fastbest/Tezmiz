@@ -83,6 +83,33 @@ final class VaultStream extends NanoHTTPD {
             res.addHeader("Content-Range", "bytes */" + size);
             return res;
         }
+        final long len = end - start + 1;
+        if (f.fs instanceof Zip4jFs) {
+            try {
+                final Zip4jFs.Seekable sk = ((Zip4jFs) f.fs).seekable(f);
+                if (sk != null) {
+                    InputStream body = new FilterInputStream(sk.from(start, len)) {
+                        @Override
+                        public int read(byte[] b, int off, int l) throws IOException {
+                            lastUse = SystemClock.elapsedRealtime();
+                            return super.read(b, off, l);
+                        }
+
+                        @Override
+                        public void close() throws IOException {
+                            sk.close();
+                        }
+                    };
+                    Response res = newFixedLengthResponse(partial ? Response.Status.PARTIAL_CONTENT : Response.Status.OK,
+                            mime, body, len);
+                    res.addHeader("Accept-Ranges", "bytes");
+                    if (partial) res.addHeader("Content-Range", "bytes " + start + "-" + end + "/" + size);
+                    return res;
+                }
+            } catch (IOException e) {
+                return newFixedLengthResponse(Response.Status.INTERNAL_ERROR, "text/plain", String.valueOf(e.getMessage()));
+            }
+        }
         try {
             InputStream in = f.fs.open(f);
             long toSkip = start;
@@ -92,7 +119,6 @@ final class VaultStream extends NanoHTTPD {
                 if (k < 0) break;
                 toSkip -= k;
             }
-            final long len = end - start + 1;
             InputStream body = new FilterInputStream(in) {
                 @Override
                 public int read(byte[] b, int off, int l) throws IOException {

@@ -123,6 +123,10 @@ final class Guncelle {
 
     /** Son kontrolden 15 dakika geçtiyse arka planda kontrol eder. */
     static void checkSometimes(final Context c) {
+        try {
+            cleanup(c);
+        } catch (RuntimeException ignored) {
+        }
         long last = Kopru.sp(c).getLong("guncel_kontrol", 0);
         if (System.currentTimeMillis() - last < 15 * 60_000L) return;
         final Context app = c.getApplicationContext();
@@ -187,6 +191,35 @@ final class Guncelle {
         void done(String error);
     }
 
+    /** İndirilen yeni sürüm: kurulana kadar saklanır (ilk kurulum olmazsa yeniden indirmeye gerek kalmaz). */
+    static File savedApk(Context c) {
+        File dir = c.getExternalFilesDir(null) != null ? c.getExternalFilesDir(null) : c.getFilesDir();
+        return new File(dir, "GravityManager-yeni.apk");
+    }
+
+    /** APK dosyasının sürüm kodu; bozuksa -1. */
+    static int apkCode(Context c, File f) {
+        if (!f.isFile()) return -1;
+        try {
+            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+            if (pi == null || !c.getPackageName().equals(pi.packageName)) return -1;
+            //noinspection deprecation
+            return pi.versionCode;
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /** Yeni sürüm kurulduysa saklanan APK'yı siler. */
+    static void cleanup(Context c) {
+        File f = savedApk(c);
+        if (f.isFile() && apkCode(c, f) <= myCode(c)) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        File dir = c.getExternalCacheDir() != null ? c.getExternalCacheDir() : c.getCacheDir();
+        //noinspection ResultOfMethodCallIgnored
+        new File(dir, "GravityManager-yeni.apk").delete();
+    }
+
     /** APK'yı indirir ve kurulum ekranını açar. Bitince done() ana iş parçacığında çağrılır. */
     static void downloadAndInstall(final Activity a, final Done done) {
         if (indiriliyor) return;
@@ -204,9 +237,20 @@ final class Guncelle {
         toplam = -1;
         new Thread(() -> {
             String err = null;
-            File dir = a.getExternalCacheDir() != null ? a.getExternalCacheDir() : a.getCacheDir();
-            final File apk = new File(dir, "GravityManager-yeni.apk");
+            final File apk = savedApk(a);
+            final File part = new File(apk.getPath() + ".part");
             try {
+                // Daha önce indirilip kurulamamış yeni sürüm duruyorsa yeniden indirme
+                int have = apkCode(a, apk);
+                int want = -1;
+                try {
+                    JSONObject j = latest();
+                    if (j != null) want = j.optInt("kod", -1);
+                } catch (Exception ignored) {
+                }
+                if (have > myCode(a) && (want < 0 || have >= want)) {
+                    indirilen = toplam = apk.length();
+                } else {
                 HttpURLConnection h = open(BASE + "GravityManager.apk?t=" + System.currentTimeMillis());
                 try {
                     if (h.getResponseCode() != 200) throw new IOException("İndirme hatası " + h.getResponseCode());
@@ -215,7 +259,7 @@ final class Guncelle {
                     } catch (RuntimeException ignored) {
                     }
                     InputStream in = h.getInputStream();
-                    OutputStream os = new FileOutputStream(apk);
+                    OutputStream os = new FileOutputStream(part);
                     try {
                         byte[] b = new byte[65536];
                         int k;
@@ -230,8 +274,15 @@ final class Guncelle {
                 } finally {
                     h.disconnect();
                 }
-                if (toplam > 0 && apk.length() != toplam) throw new IOException("İndirme yarım kaldı");
+                if (toplam > 0 && part.length() != toplam) throw new IOException("İndirme yarım kaldı");
+                if (apkCode(a, part) <= 0) throw new IOException("İnen dosya bozuk, tekrar deneyin");
+                //noinspection ResultOfMethodCallIgnored
+                apk.delete();
+                if (!part.renameTo(apk)) throw new IOException("Dosya kaydedilemedi");
+                }
             } catch (Exception e) {
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
                 err = "İndirilemedi: " + e.getMessage();
             }
             indiriliyor = false;

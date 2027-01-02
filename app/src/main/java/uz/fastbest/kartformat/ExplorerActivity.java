@@ -3713,7 +3713,19 @@ public class ExplorerActivity extends Activity {
             withLocal(f, this::askInstallSplit);
             return;
         }
-        if (VIDEO.contains(e) && local == null && f.fs instanceof Zip4jFs) {
+        if (VIDEO.contains(e) && local == null && f.fs instanceof Zip4jFs && !seekableInVault(f)
+                && !slowVaultOk.contains(f.fs)) {
+            String vp = ((Zip4jFs) f.fs).zipFile().getAbsolutePath();
+            new L.Builder(this).setTitle(f.name)
+                    .setMessage("Bu video kasaya eski yöntemle (sıkıştırılarak) konmuş. Açmak için önce tamamı çözülmeli; büyük videoda uzun sürer.\n\n\"Videoları hızlandır\" kasayı bir kez yeniden yazar, sonra tüm videolar anında açılır.")
+                    .setNegativeButton("Bu seferlik çıkarıp aç", (d, w) -> {
+                        slowVaultOk.add(f.fs);
+                        openFile(t);
+                    })
+                    .setPositiveButton("Videoları hızlandır", (d, w) -> speedUpVault(vp)).show();
+            return;
+        }
+        if (VIDEO.contains(e) && local == null && f.fs instanceof Zip4jFs && seekableInVault(f)) {
             // Kasadaki video: tamamını çıkarmadan, parça parça çözerek oynat
             ArrayList<String> urls = new ArrayList<>();
             int index = 0;
@@ -3721,6 +3733,7 @@ public class ExplorerActivity extends Activity {
                 if (t.parent != null) {
                     for (TNode s2 : t.parent.children) {
                         if (s2.kind != K_FILE || s2.node == null || !VIDEO.contains(s2.node.ext())) continue;
+                        if (s2 != t && !seekableInVault(s2.node)) continue;
                         if (s2 == t) index = urls.size();
                         urls.add(VaultStream.url(s2.node));
                     }
@@ -7449,6 +7462,10 @@ public class ExplorerActivity extends Activity {
                 }
                 items.add("Dosyanın yerini göster");
                 acts.add(() -> startReveal(panes[active], f.getParent()));
+                if (openVaults.containsKey(path)) {
+                    items.add("Videoları hızlandır");
+                    acts.add(() -> speedUpVault(path));
+                }
                 if (f.exists()) {
                     items.add("Yeniden adlandır");
                     acts.add(() -> renameVaultFile(path));
@@ -7806,6 +7823,51 @@ public class ExplorerActivity extends Activity {
     protected void onStart() {
         super.onStart();
         main.removeCallbacks(autoLock);
+    }
+
+    /** "Bu seferlik çıkarıp aç" denen kasalar (tekrar sorma). */
+    private final Set<Vfs> slowVaultOk = new HashSet<>();
+
+    /** Kasayı, medyası sıkıştırılmadan saklanacak şekilde yeniden yazar (videolar anında açılır). */
+    private void speedUpVault(final String path) {
+        final Zip4jFs fs = openVaults.get(path);
+        if (fs == null) return;
+        final int[] slow = {0};
+        try {
+            slow[0] = fs.slowMediaCount();
+        } catch (IOException e) {
+            toast(e.getMessage());
+            return;
+        }
+        if (slow[0] == 0) {
+            toast("Bu kasadaki videolar zaten anında açılıyor");
+            return;
+        }
+        new L.Builder(this).setTitle("Videoları hızlandır")
+                .setMessage(L.t("Bu kasada eski yöntemle (sıkıştırılarak) saklanmış ") + slow[0]
+                        + L.t(" video/resim/müzik var. Bunlar açılmadan önce baştan sona çözülmek zorunda, büyük videolar bu yüzden açılmıyor.\n\nKasa bir kez yeniden yazılır: parola aynı kalır, şifreleme aynı kalır, yalnız gereksiz sıkıştırma kalkar. Kasa kadar boş alan gerekir ve birkaç dakika sürebilir."))
+                .setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Hızlandır", (d, w) -> runOp("Kasa hızlandırılıyor",
+                        (pr, c) -> {
+                            fs.repack(pr, c);
+                            return null;
+                        }, () -> {
+                            reloadAll();
+                            reloadVaults();
+                            toast("Kasa hızlandırıldı: videolar artık anında açılır");
+                        })).show();
+    }
+
+    /** Kasadaki dosya sıkıştırılmadan mı saklanmış (anında oynatılabilir mi)? */
+    private static boolean seekableInVault(VNode f) {
+        try {
+            Zip4jFs.Seekable sk = ((Zip4jFs) f.fs).seekable(f);
+            if (sk == null) return false;
+            sk.close();
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     private void lockVaultQuiet(String path) {

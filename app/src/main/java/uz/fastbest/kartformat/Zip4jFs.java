@@ -184,6 +184,212 @@ public final class Zip4jFs implements Vfs {
     }
 
     @Override
+    /**
+     * Rastgele erişimli okuyucu (video ileri/geri sarma için): yalnız sıkıştırılmamış (STORE) girdiler.
+     * WinZip AES şifresi CTR kipindedir, her 16 baytlık blok tek başına çözülebilir.
+     * null: girdi sıkıştırılmış, baştan sona okumak gerekir.
+     */
+    public synchronized Seekable seekable(VNode f) throws IOException {
+        FileHeader h = zip.getFileHeader((String) f.handle);
+        if (h == null || h.isDirectory()) return null;
+        net.lingala.zip4j.model.enums.CompressionMethod m = h.getCompressionMethod();
+        AesKeyStrength ks = null;
+        if (h.isEncrypted()) {
+            if (h.getEncryptionMethod() != EncryptionMethod.AES || h.getAesExtraDataRecord() == null) return null;
+            m = h.getAesExtraDataRecord().getCompressionMethod();
+            ks = h.getAesExtraDataRecord().getAesKeyStrength();
+        }
+        if (m != net.lingala.zip4j.model.enums.CompressionMethod.STORE) return null;
+        long lho = h.getOffsetLocalHeader();
+        if (h.getZip64ExtendedInfo() != null && h.getZip64ExtendedInfo().getOffsetLocalHeader() >= 0) {
+            lho = h.getZip64ExtendedInfo().getOffsetLocalHeader();
+        }
+        java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r");
+        try {
+            byte[] lh = new byte[30];
+            raf.seek(lho);
+            raf.readFully(lh);
+            if (lh[0] != 'P' || lh[1] != 'K' || lh[2] != 3 || lh[3] != 4) throw new IOException("Yerel başlık bozuk");
+            int n = (lh[26] & 0xFF) | (lh[27] & 0xFF) << 8;
+            int x = (lh[28] & 0xFF) | (lh[29] & 0xFF) << 8;
+            long data = lho + 30 + n + x;
+            net.lingala.zip4j.crypto.engine.AESEngine engine = null;
+            if (ks != null) {
+                byte[] salt = new byte[ks.getSaltLength()];
+                byte[] ver = new byte[2];
+                raf.seek(data);
+                raf.readFully(salt);
+                raf.readFully(ver);
+                byte[] dk = net.lingala.zip4j.crypto.AesCipherUtil.derivePasswordBasedKey(salt, pass, ks,
+                        zip.isUseUtf8CharsetForPasswords());
+                if (!java.util.Arrays.equals(ver, net.lingala.zip4j.crypto.AesCipherUtil.derivePasswordVerifier(dk, ks))) {
+                    throw new IOException("Parola yanlış");
+                }
+                engine = net.lingala.zip4j.crypto.AesCipherUtil.getAESEngine(dk, ks);
+                data += salt.length + 2;
+            }
+            return new Seekable(raf, data, h.getUncompressedSize(), engine);
+        } catch (IOException | RuntimeException e) {
+            raf.close();
+            throw e instanceof IOException ? (IOException) e : new IOException(e.getMessage(), e);
+        }
+    }
+
+    /** Kasadaki bir dosyanın istenen yerinden okuyan akış. */
+    static final class Seekable implements java.io.Closeable {
+        private final java.io.RandomAccessFile raf;
+        private final long data;
+        final long size;
+        private final net.lingala.zip4j.crypto.engine.AESEngine aes;
+
+        Seekable(java.io.RandomAccessFile raf, long data, long size, net.lingala.zip4j.crypto.engine.AESEngine aes) {
+            this.raf = raf;
+            this.data = data;
+            this.size = size;
+            this.aes = aes;
+        }
+
+        /** pos'tan başlayıp len bayt veren akış. */
+        InputStream from(final long pos, final long len) {
+            return new InputStream() {
+                long p = pos;
+                final long end = Math.min(size, pos + len);
+                final byte[] iv = new byte[16];
+                final byte[] ks = new byte[16];
+                long ksBlock = -1;
+
+                @Override
+                public int read() throws IOException {
+                    byte[] one = new byte[1];
+                    return read(one, 0, 1) <= 0 ? -1 : one[0] & 0xFF;
+                }
+
+                @Override
+                public int read(byte[] b, int off, int l) throws IOException {
+                    if (p >= end) return -1;
+                    int want = (int) Math.min(l, end - p);
+                    int got;
+                    synchronized (raf) {
+                        raf.seek(data + p);
+                        got = raf.read(b, off, want);
+                    }
+                    if (got <= 0) return -1;
+                    if (aes != null) {
+                        for (int i = 0; i < got; i++) {
+                            long q = p + i;
+                            long blk = q >>> 4;
+                            if (blk != ksBlock) {
+                                net.lingala.zip4j.crypto.AesCipherUtil.prepareBuffAESIVBytes(iv, (int) (blk + 1));
+                                aes.processBlock(iv, ks);
+                                ksBlock = blk;
+                            }
+                            b[off + i] ^= ks[(int) (q & 15)];
+                        }
+                    }
+                    p += got;
+                    return got;
+                }
+
+                @Override
+                public int available() {
+                    return (int) Math.min(Integer.MAX_VALUE, end - p);
+                }
+            };
+        }
+
+        @Override
+        public void close() throws IOException {
+            raf.close();
+        }
+    }
+
+    /** Videoların anında oynaması için sıkıştırılmış olarak saklanan medya var mı? */
+    public synchronized int slowMediaCount() throws IOException {
+        int n = 0;
+        for (FileHeader h : zip.getFileHeaders()) {
+            if (h.isDirectory() || !alreadyCompressed(h.getFileName())) continue;
+            net.lingala.zip4j.model.enums.CompressionMethod m = h.getCompressionMethod();
+            if (h.isEncrypted() && h.getAesExtraDataRecord() != null) m = h.getAesExtraDataRecord().getCompressionMethod();
+            if (m != net.lingala.zip4j.model.enums.CompressionMethod.STORE) n++;
+        }
+        return n;
+    }
+
+    /**
+     * Kasayı yeniden yazar: medya sıkıştırılmadan (yalnız şifreli) saklanır, böylece videolar
+     * anında açılır ve sarılır. Aynı parola. Eski dosya ancak yenisi tamamlanınca değiştirilir.
+     */
+    public synchronized void repack(Fat32Formatter.Progress p, DiskOps.Cancel c) throws IOException {
+        File tmp = new File(file.getParentFile(), file.getName() + ".yeni");
+        if (tmp.exists() && !tmp.delete()) throw new IOException("Geçici dosya silinemedi: " + tmp);
+        long total = 0, done = 0;
+        List<FileHeader> hs = new ArrayList<>(zip.getFileHeaders());
+        for (FileHeader h : hs) total += h.getUncompressedSize();
+        if (file.getParentFile() != null && file.getParentFile().getUsableSpace() < file.length() + (50L << 20)) {
+            throw new IOException("Yer yetmiyor: kasa kadar boş alan gerekli ("
+                    + DiskOps.sizeText(file.length()) + ")");
+        }
+        ZipFile out = new ZipFile(tmp, pass);
+        try {
+            byte[] buf = new byte[1 << 16];
+            for (FileHeader h : hs) {
+                if (c != null && c.isCancelled()) throw new DiskOps.CancelledException();
+                String name = h.getFileName();
+                ZipParameters zp = params(name, h.isEncrypted() || !h.isDirectory());
+                if (h.isDirectory()) {
+                    zp = params(name, false);
+                    out.addStream(new ByteArrayInputStream(new byte[0]), zp);
+                    continue;
+                }
+                zp.setLastModifiedFileTime(h.getLastModifiedTimeEpoch());
+                final long base = done;
+                final long tot = total;
+                try (InputStream in = zip.getInputStream(h)) {
+                    InputStream counting = new FilterInputStream(in) {
+                        long d;
+
+                        @Override
+                        public int read(byte[] b, int off, int len) throws IOException {
+                            if (c != null && c.isCancelled()) throw new DiskOps.CancelledException();
+                            int r = super.read(b, off, len);
+                            if (r > 0) {
+                                d += r;
+                                if (p != null) p.onProgress(base + d, Math.max(tot, base + d));
+                            }
+                            return r;
+                        }
+                    };
+                    out.addStream(counting, zp);
+                }
+                done += h.getUncompressedSize();
+            }
+        } catch (IOException | RuntimeException e) {
+            try {
+                out.close();
+            } catch (IOException ignored) {
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            throw e;
+        }
+        out.close();
+        zip.close();
+        File old = new File(file.getParentFile(), file.getName() + ".eski");
+        //noinspection ResultOfMethodCallIgnored
+        old.delete();
+        if (!file.renameTo(old)) throw new IOException("Eski kasa yeniden adlandırılamadı");
+        if (!tmp.renameTo(file)) {
+            //noinspection ResultOfMethodCallIgnored
+            old.renameTo(file);
+            zip = new ZipFile(file, pass);
+            throw new IOException("Yeni kasa yerine konamadı");
+        }
+        zip = new ZipFile(file, pass);
+        reload();
+        //noinspection ResultOfMethodCallIgnored
+        old.delete();
+    }
+
     public synchronized InputStream open(VNode f) throws IOException {
         FileHeader h = zip.getFileHeader((String) f.handle);
         if (h == null) throw new IOException("Kasada bulunamadı: " + f.name);
