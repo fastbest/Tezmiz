@@ -86,3 +86,52 @@ jobs:
             KartFormat.apk
             surum.json
           make_latest: true
+
+  cihaz:
+    # Gerçek Android'de (emülatör) her ekranı örnek dosyalarla açar; çökme varsa burada görünür
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: mkntfs önbelleği
+        uses: actions/cache/restore@v4
+        with:
+          path: app/src/main/jniLibs
+          key: mkntfs-${{ hashFiles('tools/build-mkntfs.sh') }}
+
+      - name: Açılış kodu önbelleği
+        uses: actions/cache/restore@v4
+        with:
+          path: app/src/main/assets/boot
+          key: bootcode-${{ hashFiles('tools/fetch-bootcode.sh') }}
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emülatörde ekran testleri (Android 14)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: gradle --no-daemon connectedDebugAndroidTest
+
+      - name: Cihaz test raporu
+        if: always()
+        run: find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; 2>/dev/null | head -300; find app/build -name 'logcat*' -exec tail -200 {} \; 2>/dev/null | head -300
