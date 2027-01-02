@@ -251,7 +251,7 @@ final class WifiShare extends NanoHTTPD {
 
     private Response listing(String p) throws IOException {
         File d = resolve(p);
-        if (!d.isDirectory()) return download(p);
+        if (!d.isDirectory()) return download(p, null);
         File[] files = d.listFiles();
         if (files == null) files = new File[0];
         Arrays.sort(files, (a, b) -> a.isDirectory() != b.isDirectory() ? (a.isDirectory() ? -1 : 1)
