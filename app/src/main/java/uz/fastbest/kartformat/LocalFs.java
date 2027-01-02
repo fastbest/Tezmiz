@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Telefon belleğindeki (ya da okunabilir SD karttaki) dosyalar. */
-public final class LocalFs implements Vfs {
+public class LocalFs implements Vfs {
 
     private final String title;
     private final File rootFile;

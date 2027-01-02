@@ -28,6 +28,28 @@ public final class FileOps {
     private long done;
     private long total;
     private int files;
+    /** Kopyayı asılla SHA-256 ile karşılaştır (taşımada her zaman). */
+    private boolean verify = true;
+    /** Yarıda kalan işlemi sürdür: hedefte birebir aynısı olan dosyayı atla. */
+    private boolean resume;
+    private int verified;
+
+    /** Yarım (henüz doğrulanmamış) dosyanın geçici ad eki. */
+    public static final String PART = ".gm-yarim";
+
+    public FileOps verify(boolean v) {
+        verify = v;
+        return this;
+    }
+
+    public FileOps resume(boolean r) {
+        resume = r;
+        return this;
+    }
+
+    public int verifiedCount() {
+        return verified;
+    }
 
     public FileOps(Fat32Formatter.Progress progress, DiskOps.Cancel cancel, Status status) {
         this.progress = progress;
@@ -97,39 +119,159 @@ public final class FileOps {
             rest.add(s);
         }
         long[] size = measure(rest);
-        total = size[0];
+        total = size[0] * (verify || move ? 2 : 1);
         done = 0;
+        OpJournal.counts(0, (int) size[1]);
         long free = target.fs.freeBytes();
-        if (free >= 0 && total > free) {
-            throw new IOException("Hedefte yeterli yer yok (" + DiskOps.sizeText(total) + " gerekli, "
+        if (free >= 0 && size[0] > free) {
+            throw new IOException("Hedefte yeterli yer yok (" + DiskOps.sizeText(size[0]) + " gerekli, "
                     + DiskOps.sizeText(free) + " boş)");
         }
-        for (VNode s : rest) {
-            copyOne(s, target, 0);
-            if (move) s.fs.delete(s, cancel);
-        }
+        for (VNode s : rest) copyOne(s, target, 0, move);
         int count = files + moved;
-        return count + (move ? " öğe taşındı." : " dosya kopyalandı.");
+        String v = (verify || move) && files > 0 ? " " + verified + "/" + files + " doğrulandı, asılla birebir aynı." : "";
+        return count + (move ? " öğe taşındı." : " dosya kopyalandı.") + v;
     }
 
-    private void copyOne(VNode s, VNode targetDir, int depth) throws IOException {
+    private static VNode child(VNode dir, String name) throws IOException {
+        for (VNode k : dir.fs.list(dir)) if (k.name.equals(name)) return k;
+        return null;
+    }
+
+    /** Klasörde olmayan ad: "ad (2).uzantı" … */
+    static String freeName(VNode dir, String name) throws IOException {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (VNode k : dir.fs.list(dir)) names.add(k.name.toLowerCase(Locale.ROOT));
+        if (!names.contains(name.toLowerCase(Locale.ROOT))) return name;
+        int dot = name.lastIndexOf('.');
+        String b = dot > 0 ? name.substring(0, dot) : name, e = dot > 0 ? name.substring(dot) : "";
+        for (int i = 2; ; i++) {
+            String c = b + " (" + i + ")" + e;
+            if (!names.contains(c.toLowerCase(Locale.ROOT))) return c;
+        }
+    }
+
+    /** Dosyanın SHA-256'sı (okuma ilerlemesi done'a eklenir). */
+    private byte[] hash(VNode n) throws IOException {
+        java.security.MessageDigest md;
+        try {
+            md = java.security.MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+        byte[] buf = new byte[1 << 17];
+        try (InputStream in = n.fs.open(n)) {
+            int r;
+            while ((r = in.read(buf)) > 0) {
+                check();
+                md.update(buf, 0, r);
+                done += r;
+                report();
+            }
+        }
+        return md.digest();
+    }
+
+    /**
+     * Güvenli yerleştirme: önce "ad.gm-yarim" olarak yazılır, asılla SHA-256 karşılaştırılır, ancak aynıysa
+     * gerçek adını alır. Telefon işlemi keserse yarım dosya asıl gibi görünmez.
+     * @return yerleşen dosya
+     */
+    private VNode placeVerified(VNode targetDir, String name, VNode src, InputStream in, long size) throws IOException {
+        String tmp = name + PART;
+        VNode stale = child(targetDir, tmp);
+        if (stale != null) targetDir.fs.delete(stale, cancel);
+        java.security.MessageDigest md;
+        try {
+            md = java.security.MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+        final long base = done;
+        VNode made;
+        try (InputStream din = new java.security.DigestInputStream(in, md)) {
+            made = targetDir.fs.create(targetDir, tmp, din, size, (d, t) -> {
+                done = base + d;
+                report();
+            }, cancel);
+        } catch (IOException | RuntimeException e) {
+            // yarım kalan geçici dosyayı bırakma (iptal ya da hata)
+            try {
+                VNode part = child(targetDir, tmp);
+                if (part != null) targetDir.fs.delete(part, null);
+            } catch (IOException | RuntimeException ignored) {
+            }
+            throw e;
+        }
+        done = base + Math.max(0, size);
+        byte[] want = md.digest();
+        if (verify) {
+            show("Doğrulanıyor: " + name);
+            byte[] got = hash(made);
+            if (!java.util.Arrays.equals(want, got)) {
+                try {
+                    targetDir.fs.delete(made, null);
+                } catch (IOException ignored) {
+                }
+                throw new IOException("Doğrulama başarısız, kopya bozuk çıktı: " + name
+                        + (src != null ? " (asıl yerinde duruyor)" : ""));
+            }
+            verified++;
+        }
+        return targetDir.fs.rename(made, freeName(targetDir, name));
+    }
+
+    /** Önbellekteki hazır dosyayı (arşiv vb.) hedefe güvenle koyar. */
+    public VNode placeFile(File local, VNode targetDir, String name) throws IOException {
+        total = done = 0;
+        total = local.length() * (verify ? 2 : 1);
+        try (InputStream in = new FileInputStream(local)) {
+            return placeVerified(targetDir, name, null, in, local.length());
+        }
+    }
+
+    private void copyOne(VNode s, VNode targetDir, int depth, boolean move) throws IOException {
         check();
         if (depth > 128) throw new IOException("Klasör yapısı çok derin");
         if (s.dir) {
             VNode d = dirFor(targetDir, s.name);
-            for (VNode k : s.fs.list(s)) copyOne(k, d, depth + 1);
+            for (VNode k : s.fs.list(s)) copyOne(k, d, depth + 1, move);
+            // taşımada klasör ancak içindekilerin hepsi doğrulanıp silindiyse silinir
+            if (move && s.fs.list(s).isEmpty()) s.fs.delete(s, cancel);
             return;
         }
+        if (s.name.endsWith(PART)) return; // başka bir işlemin yarım dosyası
         show((files + 1) + ": " + s.name);
-        final long base = done;
-        try (InputStream in = s.fs.open(s)) {
-            targetDir.fs.create(targetDir, s.name, in, s.size, (d, t) -> {
-                done = base + d;
-                report();
-            }, cancel);
+        if (resume) {
+            VNode ex = child(targetDir, s.name);
+            if (ex != null && !ex.dir && ex.size == s.size) {
+                long before = done;
+                byte[] a = hash(s);
+                byte[] b = hash(ex);
+                if (java.util.Arrays.equals(a, b)) {
+                    // önceki denemede tamamlanmış: atla
+                    done = before + Math.max(0, s.size) * (verify || move ? 2 : 1);
+                    files++;
+                    verified++;
+                    if (move) s.fs.delete(s, cancel);
+                    OpJournal.counts(files, -1);
+                    report();
+                    return;
+                }
+                done = before;
+            }
         }
-        done = base + Math.max(0, s.size);
+        boolean v = verify;
+        if (move) verify = true; // taşımada doğrulama hep açık
+        try (InputStream in = s.fs.open(s)) {
+            placeVerified(targetDir, s.name, s, in, s.size);
+        } finally {
+            verify = v;
+        }
         files++;
+        // asıl, kopyası doğrulandıktan SONRA silinir
+        if (move) s.fs.delete(s, cancel);
+        OpJournal.counts(files, -1);
         report();
     }
 
@@ -158,7 +300,8 @@ public final class FileOps {
         total = measure(sources)[0];
         done = 0;
         File local = targetDir.fs.localFile(targetDir);
-        File out = local != null ? new File(local, LocalFs.unique(local, zipName))
+        // Yarım ZIP asıl adıyla kalmasın: önce geçici adla yazılır, denetlenir, sonra adı verilir
+        File out = local != null ? new File(local, zipName + PART)
                 : File.createTempFile("zip", ".tmp", tempDir);
         boolean ok = false;
         try {
@@ -166,17 +309,43 @@ public final class FileOps {
                     new FileOutputStream(out), 256 * 1024))) {
                 for (VNode s : sources) addToZip(z, s, "", 0);
             }
+            show("Denetleniyor: " + zipName);
+            int n = checkZip(out);
+            OpJournal.note(n + " dosya arşivden okunup denetlendi");
             ok = true;
-            if (local != null) return ((LocalFs) targetDir.fs).node(out);
-            try (InputStream in = new FileInputStream(out)) {
-                return targetDir.fs.create(targetDir, zipName, in, out.length(), null, cancel);
+            if (local != null) {
+                File fin = new File(local, LocalFs.unique(local, zipName));
+                if (!out.renameTo(fin)) throw new IOException("ZIP adlandırılamadı");
+                return ((LocalFs) targetDir.fs).node(fin);
             }
+            return placeFile(out, targetDir, zipName);
         } finally {
             if (!ok || local == null) {
                 //noinspection ResultOfMethodCallIgnored
                 out.delete();
             }
         }
+    }
+
+    /** ZIP'in her dosyasını baştan sona okur (CRC denetimi); bozuksa hata. Dosya sayısını verir. */
+    public static int checkZip(File f) throws IOException {
+        int n = 0;
+        byte[] buf = new byte[1 << 16];
+        try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(
+                new java.io.BufferedInputStream(new FileInputStream(f), 1 << 16))) {
+            ZipEntry e;
+            while ((e = z.getNextEntry()) != null) {
+                if (!e.isDirectory()) {
+                    //noinspection StatementWithEmptyBody
+                    while (z.read(buf) > 0) {
+                    }
+                    n++;
+                }
+            }
+        } catch (java.util.zip.ZipException e) {
+            throw new IOException("Oluşan ZIP bozuk çıktı: " + e.getMessage());
+        }
+        return n;
     }
 
     private void addToZip(ZipOutputStream z, VNode n, String prefix, int depth)

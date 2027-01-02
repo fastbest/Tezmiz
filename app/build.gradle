@@ -14,8 +14,8 @@ android {
         applicationId 'uz.fastbest.kartformat'
         minSdk 21
         targetSdk 34
-        versionCode 102
-        versionName '8.41.0'
+        versionCode 103
+        versionName '8.42.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

@@ -41,8 +41,28 @@ public class OpService extends Service {
     };
 
     /** İşlem başlarken çağrılır. */
+    /** İşlem sürerken telefon uykuya geçip işlemciyi durdurmasın (en çok 6 saat). */
+    private static android.os.PowerManager.WakeLock wake;
+
+    private static synchronized void hold(boolean on) {
+        try {
+            if (on) {
+                if (wake == null) {
+                    android.os.PowerManager pm = (android.os.PowerManager) app.getSystemService(POWER_SERVICE);
+                    wake = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "GravityManager:islem");
+                    wake.setReferenceCounted(false);
+                }
+                wake.acquire(6 * 60 * 60 * 1000L);
+            } else if (wake != null && wake.isHeld()) {
+                wake.release();
+            }
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     public static void begin(Context c, String t) {
         app = c.getApplicationContext();
+        hold(true);
         title = t;
         percent = -1;
         running = true;
@@ -62,6 +82,7 @@ public class OpService extends Service {
 
     public static void end() {
         running = false;
+        hold(false);
         MAIN.post(() -> {
             MAIN.removeCallbacks(START);
             // Servis başladıysa (startForeground çağrıldıysa) kendini kapatır; henüz başlamadıysa

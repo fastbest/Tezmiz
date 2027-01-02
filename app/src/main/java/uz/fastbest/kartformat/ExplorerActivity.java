@@ -227,6 +227,23 @@ public class ExplorerActivity extends Activity {
     private LinearLayout statusBar;
     private ProgressBar statusProgress;
     private TextView statusText;
+    /** "%93 • 2 dk kaldı" */
+    private TextView statusPct;
+
+    /** Dosyaları değiştiren işlemler geçmişe yazılır (aramalar, okumalar yazılmaz). */
+    private static boolean journaled(String title) {
+        String[] keys = {"Kopyala", "Taşı", "Silin", "Çöp kutusuna", "Sıkıştır", "Arşiv açılıyor", "Kopyası oluştur",
+                "Kasaya", "Kasa hızlandır", "Yeniden adlandır", "Klasörlere ayrıl", "Kopyalar ayrıl", "Bölün",
+                "Birleştir", "APK kopyala", "Dosya oluştur", "Klasör oluştur"};
+        for (String k : keys) if (title.startsWith(k) || title.contains(k)) return true;
+        return false;
+    }
+
+    private static String eta(long sec) {
+        if (sec < 60) return sec + " sn";
+        if (sec < 3600) return (sec / 60) + " dk";
+        return (sec / 3600) + " sa " + (sec % 3600 / 60) + " dk";
+    }
     private TextView statusCancel;
     private final List<View[]> toolViews = new ArrayList<>();
 
@@ -378,6 +395,7 @@ public class ExplorerActivity extends Activity {
         }
         if ("content".equals(u.getScheme())) {
             // Yolu bilinmeyen arşiv: önbelleğe alıp aç
+            final File[] got = {null};
             runOp("Dosya hazırlanıyor: ", (pr, c) -> {
                 String name = "dosya";
                 try (Cursor cur = getContentResolver().query(u, null, null, null, null)) {
@@ -395,9 +413,12 @@ public class ExplorerActivity extends Activity {
                     int r;
                     while ((r = is.read(buf)) > 0) os.write(buf, 0, r);
                 }
-                main.post(() -> openFile(fileNode(null, fsFor(out).node(out))));
+                got[0] = out;
                 return null;
-            }, null);
+            }, () -> {
+                // işlem bittikten sonra aç (yoksa açma işlemi "Bir işlem sürüyor" diye reddedilir)
+                if (got[0] != null) openFile(fileNode(null, fsFor(got[0]).node(got[0])));
+            });
         }
     }
 
@@ -1060,6 +1081,9 @@ public class ExplorerActivity extends Activity {
         statusText.setSingleLine(true);
         statusText.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         row.addView(statusText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        statusPct = label("", 13, MUTED);
+        statusPct.setPadding(dp(8), 0, dp(4), 0);
+        row.addView(statusPct);
         statusCancel = label("İptal", 15, 0xFFFF7A7A);
         statusCancel.setPadding(dp(14), dp(6), dp(8), dp(6));
         statusCancel.setOnClickListener(v -> {
@@ -1079,6 +1103,13 @@ public class ExplorerActivity extends Activity {
         setContentView(overlay);
         layoutPanes();
         checkCrash();
+        main.postDelayed(() -> {
+            int b = OpJournal.brokenCount();
+            if (b > 0 && !isFinishing()) {
+                snack(b + " " + L.t("işlem yarıda kaldı (telefon durdurdu). Hiçbir asıl silinmedi."),
+                        L.t("Göster"), this::showOps);
+            }
+        }, 1500);
     }
 
     private View topButton(int res, View.OnClickListener l) {
@@ -3243,6 +3274,145 @@ public class ExplorerActivity extends Activity {
                 + ". Hedef klasöre uzun basıp \"Yapıştır\" seçin.");
     }
 
+    /** Ayara göre doğrulamalı dosya işlemcisi. */
+    private FileOps newOps(Fat32Formatter.Progress pr, DiskOps.Cancel c) {
+        return new FileOps(pr, c, this::status).verify(prefs.getBoolean("verifyCopy", true));
+    }
+
+    /** Telefondaki dosyalarsa yarıda kalınca "Devam et" yapılabilsin diye yolları kaydeder. */
+    private void journalResume(boolean move, List<VNode> items, VNode dest) {
+        File t = dest.fs.localFile(dest);
+        if (t == null) return;
+        List<String> paths = new ArrayList<>();
+        for (VNode v : items) {
+            File f = v.fs.localFile(v);
+            if (f == null) return;
+            paths.add(f.getAbsolutePath());
+        }
+        OpJournal.resumeInfo(move ? "move" : "copy", paths, t.getAbsolutePath());
+    }
+
+    /** İşlemler: geçmiş, yarıda kalanlar, devam et. */
+    private void showOps() {
+        final List<OpJournal.Entry> l = OpJournal.all();
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(12), dp(4), dp(12), dp(4));
+        final AlertDialog[] dlg = new AlertDialog[1];
+        if (l.isEmpty()) col.addView(label("Henüz işlem yok.", 14, MUTED));
+        java.text.DateFormat df = new java.text.SimpleDateFormat("d MMM HH:mm", Locale.getDefault());
+        for (final OpJournal.Entry e : l) {
+            LinearLayout it = new LinearLayout(this);
+            it.setOrientation(LinearLayout.VERTICAL);
+            it.setPadding(dp(12), dp(10), dp(12), dp(10));
+            boolean broken = OpJournal.BROKEN.equals(e.status);
+            it.setBackground(round(Theme.ROW, broken ? Theme.ACCENT : 0, broken ? dp(1) : 0, dp(6)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(6);
+            String mark, st;
+            int color;
+            switch (e.status) {
+                case OpJournal.OK: mark = "✓"; st = L.t("Başarılı"); color = 0xFF43A047; break;
+                case OpJournal.FAIL: mark = "✗"; st = L.t("Başarısız"); color = 0xFFE53935; break;
+                case OpJournal.CANCEL: mark = "■"; st = L.t("İptal edildi"); color = MUTED; break;
+                case OpJournal.BROKEN: mark = "⏸"; st = L.t("Yarıda kaldı"); color = Theme.ACCENT; break;
+                default: mark = "…"; st = L.t("Sürüyor"); color = Theme.ACCENT; break;
+            }
+            TextView t = label(mark + "  " + st + ": " + L.t(e.title), 15, color);
+            it.addView(t);
+            StringBuilder sb = new StringBuilder(df.format(new java.util.Date(e.started)));
+            if (e.ended > e.started) sb.append(" • ").append(dur(e.ended - e.started));
+            if (e.totalFiles > 0) sb.append(" • ").append(Math.max(0, e.doneFiles)).append("/").append(e.totalFiles)
+                    .append(" ").append(L.t("dosya"));
+            if (e.target != null) sb.append("\n→ ").append(e.target);
+            if (!e.msg.isEmpty()) sb.append("\n").append(L.t(e.msg));
+            if (!e.note.isEmpty()) sb.append("\n").append(L.t(e.note));
+            if (broken || OpJournal.FAIL.equals(e.status)) {
+                sb.append("\n").append(L.t(e.kind != null && e.kind.equals("move")
+                        ? "Asıllar yalnız kopyası doğrulandıktan sonra silinir; silinmeyenler yerinde."
+                        : "Yarım kalan dosyalar \".gm-yarim\" ekiyle ayrı durur, asıl sanılmaz."));
+            }
+            it.addView(label(sb.toString(), 12.5f, MUTED));
+            LinearLayout btns = new LinearLayout(this);
+            if (e.resumable()) {
+                TextView go = label("Devam et", 14, 0xFFFFFFFF);
+                go.setPadding(dp(14), dp(6), dp(14), dp(6));
+                go.setBackground(round(Theme.ACCENT, 0, 0, dp(14)));
+                go.setOnClickListener(v -> {
+                    if (dlg[0] != null) dlg[0].dismiss();
+                    resumeOp(e);
+                });
+                btns.addView(go);
+            }
+            if (e.target != null && (broken || OpJournal.FAIL.equals(e.status) || OpJournal.CANCEL.equals(e.status))) {
+                TextView rm = label("Yarımı sil", 14, TEXT);
+                rm.setPadding(dp(14), dp(6), dp(14), dp(6));
+                rm.setBackground(round(Theme.SURF, Theme.OUTLINE, dp(1), dp(14)));
+                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                bp.leftMargin = dp(8);
+                rm.setOnClickListener(v -> {
+                    int n = deleteParts(new File(e.target), 0);
+                    toast(n + " " + L.t("yarım dosya silindi"));
+                });
+                btns.addView(rm, bp);
+            }
+            if (btns.getChildCount() > 0) {
+                btns.setPadding(0, dp(8), 0, 0);
+                it.addView(btns);
+            }
+            col.addView(it, lp);
+        }
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(col);
+        dlg[0] = new L.Builder(this).setTitle("İşlemler").setView(sv)
+                .setNegativeButton("Kapat", null)
+                .setNeutralButton("Bitenleri temizle", (d, w) -> OpJournal.clearFinished())
+                .show();
+    }
+
+    private static String dur(long ms) {
+        long s = ms / 1000;
+        if (s < 60) return s + " sn";
+        if (s < 3600) return (s / 60) + " dk " + (s % 60) + " sn";
+        return (s / 3600) + " sa " + (s % 3600 / 60) + " dk";
+    }
+
+    /** Hedef klasördeki ".gm-yarim" (doğrulanmamış yarım) dosyaları siler. */
+    private static int deleteParts(File dir, int depth) {
+        int n = 0;
+        File[] k = dir.listFiles();
+        if (k == null || depth > 64) return 0;
+        for (File f : k) {
+            if (f.isDirectory()) n += deleteParts(f, depth + 1);
+            else if (f.getName().endsWith(FileOps.PART) && f.delete()) n++;
+        }
+        return n;
+    }
+
+    /** Yarıda kalan kopyalama/taşımayı sürdürür: hedefte birebir aynısı olan dosyalar atlanır. */
+    private void resumeOp(OpJournal.Entry e) {
+        final boolean move = "move".equals(e.kind);
+        final List<VNode> items = new ArrayList<>();
+        for (String p : e.sources) {
+            File f = new File(p);
+            if (f.exists()) items.add(fsFor(f).node(f));
+        }
+        File t = new File(e.target);
+        final VNode dest = fsFor(t).node(t);
+        if (items.isEmpty()) {
+            toast("Kaynak dosyalar bulunamadı");
+            return;
+        }
+        OpJournal.remove(e.id);
+        runOp(move ? "Taşınıyor (devam)" : "Kopyalanıyor (devam)", (pr, c) -> {
+            deleteParts(t, 0);
+            journalResume(move, items, dest);
+            return newOps(pr, c).resume(true).copy(items, dest, move);
+        }, this::reloadAll);
+    }
+
     private void paste(final VNode dest) {
         if (clip.isEmpty()) return;
         for (VNode v : clip) {
@@ -3254,7 +3424,10 @@ public class ExplorerActivity extends Activity {
         final List<VNode> items = new ArrayList<>(clip);
         final boolean cut = clipCut;
         runOp(cut ? "Taşınıyor" : "Kopyalanıyor",
-                (pr, c) -> new FileOps(pr, c, this::status).copy(items, dest, cut),
+                (pr, c) -> {
+                    journalResume(cut, items, dest);
+                    return newOps(pr, c).copy(items, dest, cut);
+                },
                 () -> {
                     if (cut) clip.clear();
                     reloadAll();
@@ -4229,6 +4402,10 @@ public class ExplorerActivity extends Activity {
         statusCancel.setText(L.t("İptal"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         OpService.begin(this, title);
+        statusPct.setText("");
+        final boolean journal = journaled(title);
+        if (journal) OpJournal.begin(title);
+        final long startedAt = SystemClock.elapsedRealtime();
         final Fat32Formatter.Progress progress = new Fat32Formatter.Progress() {
             private long last;
 
@@ -4237,25 +4414,38 @@ public class ExplorerActivity extends Activity {
                 long now = SystemClock.elapsedRealtime();
                 if (now - last < 120 && done != total) return;
                 last = now;
+                final long el = now - startedAt;
                 main.post(() -> {
                     if (!busy || total <= 0) return;
                     statusProgress.setIndeterminate(false);
                     statusProgress.setProgress((int) Math.min(1000, done * 1000 / total));
+                    int pct = (int) Math.min(100, done * 100 / total);
+                    String t = "%" + pct;
+                    if (done > 0 && el > 3000 && done < total) {
+                        long left = (long) ((total - done) * (el / (double) done) / 1000);
+                        t += " • " + eta(left) + " " + L.t("kaldı");
+                    }
+                    statusPct.setText(t);
                 });
                 if (total > 0) OpService.progress((int) Math.min(100, done * 100 / total));
             }
         };
         io.execute(() -> {
             String msg;
+            String st = OpJournal.OK;
             try {
                 msg = job.run(progress, cancelled::get);
             } catch (DiskOps.CancelledException e) {
                 msg = "İptal edildi";
+                st = OpJournal.CANCEL;
             } catch (IOException e) {
                 msg = "Hata: " + e.getMessage();
+                st = OpJournal.FAIL;
             } catch (RuntimeException | OutOfMemoryError e) {
                 msg = "Beklenmeyen hata: " + e;
+                st = OpJournal.FAIL;
             }
+            if (journal) OpJournal.end(st, msg);
             final String m = msg;
             OpService.end();
             main.post(() -> {
@@ -4765,7 +4955,10 @@ public class ExplorerActivity extends Activity {
                 .setNegativeButton("Vazgeç", null)
                 .setPositiveButton(move ? "Taşı" : "Kopyala", (d, w) ->
                         runOp(move ? "Taşınıyor" : "Kopyalanıyor",
-                                (pr, c) -> new FileOps(pr, c, this::status).copy(sel, dest, move),
+                                (pr, c) -> {
+                                    journalResume(move, sel, dest);
+                                    return newOps(pr, c).copy(sel, dest, move);
+                                },
                                 () -> {
                                     panes[active].selected.clear();
                                     reloadAll();
@@ -5141,11 +5334,13 @@ public class ExplorerActivity extends Activity {
                                     }
                                 }
                             }
-                            VNode made;
-                            try (InputStream in = new java.io.FileInputStream(out)) {
-                                made = dest.fs.create(dest, fileName, in, out.length(), pr, c);
-                            }
-                            return made.name + " " + L.t("oluşturuldu") + " (" + DiskOps.sizeText(out.length()) + ")";
+                            // Oluşan arşivi açıp her dosyasını baştan sona okuyarak denetle
+                            status("Denetleniyor: " + fileName);
+                            int checked = checkArchive(out, f, pw);
+                            OpJournal.note(checked + " dosya arşivden okunup denetlendi");
+                            VNode made = newOps(pr, c).placeFile(out, dest, fileName);
+                            return made.name + " " + L.t("oluşturuldu") + " (" + DiskOps.sizeText(out.length()) + "), "
+                                    + checked + " " + L.t("dosya denetlendi, sağlam");
                         } finally {
                             //noinspection ResultOfMethodCallIgnored
                             out.delete();
@@ -5153,6 +5348,58 @@ public class ExplorerActivity extends Activity {
                         }
                     }, this::reloadAll);
                 }).show();
+    }
+
+    /** Oluşan arşivi (0: parolalı ZIP, 1: 7z, 2: tar.gz) okuyarak denetler; bozuksa hata. */
+    private int checkArchive(File out, int fmt, String pw) throws IOException {
+        int n = 0;
+        byte[] buf = new byte[1 << 16];
+        if (fmt == 0) {
+            net.lingala.zip4j.ZipFile z = new net.lingala.zip4j.ZipFile(out, pw.toCharArray());
+            try {
+                for (net.lingala.zip4j.model.FileHeader h : z.getFileHeaders()) {
+                    if (h.isDirectory()) continue;
+                    try (InputStream in = z.getInputStream(h)) {
+                        //noinspection StatementWithEmptyBody
+                        while (in.read(buf) > 0) {
+                        }
+                    }
+                    n++;
+                }
+            } catch (net.lingala.zip4j.exception.ZipException e) {
+                throw new IOException(L.t("Oluşan arşiv bozuk çıktı: ") + e.getMessage());
+            } finally {
+                z.close();
+            }
+        } else if (fmt == 1) {
+            SevenFs a = new SevenFs(out, getCacheDir(), pw.isEmpty() ? null : pw);
+            try {
+                n = countFiles(a, a.root());
+            } finally {
+                a.close();
+            }
+        } else {
+            try (org.apache.commons.compress.archivers.tar.TarArchiveInputStream t =
+                         new org.apache.commons.compress.archivers.tar.TarArchiveInputStream(
+                                 new org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream(
+                                         new java.io.BufferedInputStream(new java.io.FileInputStream(out), 1 << 16)))) {
+                org.apache.commons.compress.archivers.tar.TarArchiveEntry e;
+                while ((e = t.getNextTarEntry()) != null) {
+                    if (e.isDirectory()) continue;
+                    //noinspection StatementWithEmptyBody
+                    while (t.read(buf) > 0) {
+                    }
+                    n++;
+                }
+            }
+        }
+        return n;
+    }
+
+    private static int countFiles(Vfs fs, VNode d) throws IOException {
+        int n = 0;
+        for (VNode k : fs.list(d)) n += k.dir ? countFiles(fs, k) : 1;
+        return n;
     }
 
     /** Klasörü dolaşıp {dosya, arşivdeki yol} çiftlerini toplar. */
@@ -6041,6 +6288,7 @@ public class ExplorerActivity extends Activity {
                 {"toolLabels", "Araç çubuğu yazıları", "1"},
                 {"contextTools", "Araçlar seçime göre değişsin", "0"},
                 {"sheetMenu", "Basılı tutma menüsü alttan açılsın", "0"},
+                {"verifyCopy", "Kopyalamada asılla karşılaştır (güvenli, biraz yavaş)", "1"},
                 {"restoreLast", "Açılışta son klasörler", "1"},
                 {"confirmExit", "Çıkarken onay sor", "0"},
                 {"trash", "Silerken çöp kutusu kullan", "1"},
@@ -6199,6 +6447,7 @@ public class ExplorerActivity extends Activity {
                 "WiFi dosya paylaşımı",
                 "USB kart araçları",
                 "Önbelleği temizle",
+                "İşlemler (geçmiş, yarıda kalanlar)",
                 "Hakkında"
         };
         new L.Builder(this).setItems(opts, (d, w) -> {
@@ -6226,6 +6475,9 @@ public class ExplorerActivity extends Activity {
                     clearOpenCache();
                     thumbCache.evictAll();
                     toast("Önbellek temizlendi");
+                    break;
+                case 6:
+                    showOps();
                     break;
                 default:
                     new L.Builder(this).setTitle(getString(R.string.app_name))
@@ -7878,15 +8130,18 @@ public class ExplorerActivity extends Activity {
                 .setMessage(L.t("Bu kasada eski yöntemle (sıkıştırılarak) saklanmış ") + slow[0]
                         + L.t(" video/resim/müzik var. Bunlar açılmadan önce baştan sona çözülmek zorunda, büyük videolar bu yüzden açılmıyor.\n\nKasa bir kez yeniden yazılır: parola aynı kalır, şifreleme aynı kalır, yalnız gereksiz sıkıştırma kalkar. Kasa kadar boş alan gerekir ve birkaç dakika sürebilir."))
                 .setNegativeButton("Vazgeç", null)
-                .setPositiveButton("Hızlandır", (d, w) -> runOp("Kasa hızlandırılıyor",
-                        (pr, c) -> {
-                            fs.repack(pr, c);
-                            return null;
-                        }, () -> {
-                            reloadAll();
-                            reloadVaults();
-                            toast("Kasa hızlandırıldı: videolar artık anında açılır");
-                        })).show();
+                .setPositiveButton("Hızlandır", (d, w) -> {
+                    final boolean[] ok = {false};
+                    runOp("Kasa hızlandırılıyor", (pr, c) -> {
+                        fs.repack(pr, c);
+                        ok[0] = true;
+                        return null;
+                    }, () -> {
+                        reloadAll();
+                        reloadVaults();
+                        if (ok[0]) toast("Kasa hızlandırıldı: videolar artık anında açılır");
+                    });
+                }).show();
     }
 
     /** Kasadaki dosya sıkıştırılmadan mı saklanmış (anında oynatılabilir mi)? */
