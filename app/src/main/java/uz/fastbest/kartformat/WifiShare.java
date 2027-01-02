@@ -180,7 +180,7 @@ final class WifiShare extends NanoHTTPD {
             }
             Response r;
             if (uri.equals("/get")) {
-                r = download(parms.get("p"));
+                r = download(parms.get("p"), s.getHeaders().get("range"));
             } else if (uri.equals("/up") && s.getMethod() == Method.POST) {
                 r = upload(s, parms.get("p"));
             } else if (uri.equals("/mkdir")) {
@@ -294,12 +294,41 @@ final class WifiShare extends NanoHTTPD {
         return html(sb.toString());
     }
 
-    private Response download(String p) throws IOException {
+    private Response download(String p, String range) throws IOException {
         File f = resolve(p);
         if (!f.isFile()) throw new IOException("dosya yok");
         String mime = NanoHTTPD.getMimeTypeForFile(f.getName());
-        Response r = newFixedLengthResponse(Response.Status.OK,
-                mime == null ? "application/octet-stream" : mime, new FileInputStream(f), f.length());
+        if (mime == null) mime = "application/octet-stream";
+        long size = f.length();
+        if (range != null && range.startsWith("bytes=") && size > 0) {
+            // Video oynatıcı ileri sarınca yalnız istenen parça gönderilir
+            try {
+                String rr = range.substring(6).split(",")[0].trim();
+                int dash = rr.indexOf('-');
+                long start, end = size - 1;
+                if (dash == 0) {
+                    start = Math.max(0, size - Long.parseLong(rr.substring(1)));
+                } else {
+                    start = Long.parseLong(rr.substring(0, dash));
+                    if (dash < rr.length() - 1) end = Math.min(end, Long.parseLong(rr.substring(dash + 1)));
+                }
+                if (start >= size) {
+                    Response bad = newFixedLengthResponse(Response.Status.RANGE_NOT_SATISFIABLE, "text/plain", "");
+                    bad.addHeader("Content-Range", "bytes */" + size);
+                    return bad;
+                }
+                FileInputStream in = new FileInputStream(f);
+                in.getChannel().position(start);
+                Response r = newFixedLengthResponse(Response.Status.PARTIAL_CONTENT, mime, in, end - start + 1);
+                r.addHeader("Content-Range", "bytes " + start + "-" + end + "/" + size);
+                r.addHeader("Accept-Ranges", "bytes");
+                return r;
+            } catch (NumberFormatException ignored) {
+                // geçersiz aralık: tamamı gönderilir
+            }
+        }
+        Response r = newFixedLengthResponse(Response.Status.OK, mime, new FileInputStream(f), size);
+        r.addHeader("Accept-Ranges", "bytes");
         r.addHeader("Content-Disposition", "attachment; filename*=UTF-8''" + enc(f.getName()));
         return r;
     }

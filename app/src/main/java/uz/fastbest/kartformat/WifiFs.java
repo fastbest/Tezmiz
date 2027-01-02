@@ -39,6 +39,14 @@ public final class WifiFs implements Vfs {
         }
     }
 
+    /** Videoyu indirmeden oynatmak için doğrudan adres (sunucu Range destekler). */
+    String streamUrl(VNode f) {
+        String host = s.host.trim().replaceFirst("^https?://", "");
+        if (!host.contains(":")) host += ":" + (s.port > 0 ? s.port : 8080);
+        return "http://" + host + "/get?k=" + enc(s.pass == null ? "" : s.pass) + "&p=" + enc(rel(f.path))
+                + "&n=/" + enc(f.name);
+    }
+
     private HttpURLConnection conn(String what, String query) throws IOException {
         String host = s.host.trim().replaceFirst("^https?://", "");
         if (!host.contains(":")) host += ":" + (s.port > 0 ? s.port : 8080);

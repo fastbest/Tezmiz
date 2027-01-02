@@ -139,7 +139,9 @@ final class VaultStream extends NanoHTTPD {
     private static String mimeOf(String name) {
         int d = name.lastIndexOf('.');
         String e = d > 0 ? name.substring(d + 1).toLowerCase(Locale.ROOT) : "";
-        String m = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(e);
+        android.webkit.MimeTypeMap map = android.webkit.MimeTypeMap.getSingleton();
+        String m = map == null ? null : map.getMimeTypeFromExtension(e);
+        if (m == null && (e.equals("mp4") || e.equals("m4v"))) m = "video/mp4";
         return m != null ? m : "application/octet-stream";
     }
 }

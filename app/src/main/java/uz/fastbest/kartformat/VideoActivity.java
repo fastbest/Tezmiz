@@ -264,12 +264,12 @@ public class VideoActivity extends Activity {
     private String key() {
         String p = paths.get(index);
         // kasa akışında adres her açılışta değişir; kaldığı yer dosya adına göre saklanır
-        return p.startsWith("http://127.0.0.1") ? "pos:kasa:" + p.substring(p.lastIndexOf('/') + 1) : "pos:" + p;
+        return p.startsWith("http://") ? "pos:akis:" + p.substring(p.lastIndexOf('/') + 1) : "pos:" + p;
     }
 
     private void play(int at) {
         String src = paths.get(index);
-        boolean stream = src.startsWith("http://127.0.0.1");
+        boolean stream = src.startsWith("http://");
         File f = new File(stream ? Uri.decode(src.substring(src.lastIndexOf('/') + 1)) : src);
         title.setText(f.getName());
         video.setVideoURI(stream ? Uri.parse(src) : Uri.fromFile(f));

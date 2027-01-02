@@ -3713,6 +3713,25 @@ public class ExplorerActivity extends Activity {
             withLocal(f, this::askInstallSplit);
             return;
         }
+        if ((VIDEO.contains(e) || AUDIO.contains(e)) && local == null && f.fs instanceof WifiFs) {
+            // Diğer telefondaki video/müzik: indirmeden, parça parça oynat
+            boolean audio = AUDIO.contains(e);
+            Set<String> kind = audio ? AUDIO : VIDEO;
+            ArrayList<String> urls = new ArrayList<>();
+            int index = 0;
+            if (t.parent != null) {
+                for (TNode s2 : t.parent.children) {
+                    if (s2.kind != K_FILE || s2.node == null || !kind.contains(s2.node.ext())) continue;
+                    if (s2 == t) index = urls.size();
+                    urls.add(((WifiFs) f.fs).streamUrl(s2.node));
+                }
+            }
+            if (urls.isEmpty()) urls.add(((WifiFs) f.fs).streamUrl(f));
+            startActivity(new Intent(this, audio ? MusicActivity.class : VideoActivity.class)
+                    .putStringArrayListExtra("paths", urls).putExtra("index", index));
+            overridePendingTransition(R.anim.gm_screen_in, R.anim.gm_screen_out);
+            return;
+        }
         if (VIDEO.contains(e) && local == null && f.fs instanceof Zip4jFs && !seekableInVault(f)
                 && !slowVaultOk.contains(f.fs)) {
             String vp = ((Zip4jFs) f.fs).zipFile().getAbsolutePath();
@@ -7151,8 +7170,8 @@ public class ExplorerActivity extends Activity {
                     public void onServiceResolved(android.net.nsd.NsdServiceInfo s) {
                         main.post(() -> {
                             resolving[0] = false;
-                            if (s.getHost() != null) {
-                                String ip = s.getHost().getHostAddress();
+                            String ip = ipv4Of(s);
+                            if (ip != null) {
                                 boolean mine = ip.equals(WifiShare.address()) && wifi != null && s.getPort() == wifi.port;
                                 boolean dup = false;
                                 for (String[] f : found) if (f[1].equals(ip) && f[2].equals("" + s.getPort())) dup = true;
@@ -7224,6 +7243,18 @@ public class ExplorerActivity extends Activity {
                 info.setText(L.t("Telefon bulunamadı. Diğer telefonda sunucunun açık ve iki telefonun aynı WiFi'de olduğundan emin olun."));
             }
         }, 12000);
+    }
+
+    /** Bulunan telefonun IPv4 adresi (Android 14 bazen önce IPv6 verir; IPv6 ile adres yazılamaz). */
+    private static String ipv4Of(android.net.nsd.NsdServiceInfo s) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            for (java.net.InetAddress a : s.getHostAddresses()) {
+                if (a instanceof java.net.Inet4Address) return a.getHostAddress();
+            }
+        }
+        java.net.InetAddress h = s.getHost();
+        if (h instanceof java.net.Inet4Address) return h.getHostAddress();
+        return null;
     }
 
     /** Kayıtlı telefon (ada ya da adrese göre). */

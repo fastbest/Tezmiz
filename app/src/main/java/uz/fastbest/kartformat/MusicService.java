@@ -262,8 +262,23 @@ public class MusicService extends Service {
             player.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             player.setDataSource(path);
             player.setOnCompletionListener(mp -> onDone());
-            player.prepare();
-            if (requestFocus()) player.start();
+            if (path.startsWith("http://")) {
+                // Diğer telefondan akış: hazırlık ağ beklediği için arka planda
+                final MediaPlayer mine = player;
+                player.setOnPreparedListener(mp -> {
+                    if (player == mine && requestFocus()) mp.start();
+                    fireState();
+                });
+                player.setOnErrorListener((mp, what, extra) -> {
+                    artist = "Çalınamadı (" + what + ")";
+                    fireTrack();
+                    return true;
+                });
+                player.prepareAsync();
+            } else {
+                player.prepare();
+                if (requestFocus()) player.start();
+            }
         } catch (Exception e) {
             artist = "Çalınamadı: " + e.getMessage();
             releasePlayer();
@@ -289,9 +304,10 @@ public class MusicService extends Service {
     }
 
     private void readMeta(String path) {
-        title = new File(path).getName().replaceFirst("\\.[^.]+$", "");
+        title = android.net.Uri.decode(new File(path).getName()).replaceFirst("\\.[^.]+$", "");
         artist = "";
         art = null;
+        if (path.startsWith("http://")) return; // akışta etiket okumak ağı bekletir
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
             r.setDataSource(path);
