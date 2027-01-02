@@ -101,10 +101,28 @@ public final class Zip4jFs implements Vfs {
         }
     }
 
+    private static boolean alreadyCompressed(String name) {
+        int d = name.lastIndexOf('.');
+        if (d < 0) return false;
+        switch (name.substring(d + 1).toLowerCase(Locale.ROOT)) {
+            case "mp4": case "mkv": case "webm": case "mov": case "avi": case "3gp": case "m4v": case "ts":
+            case "jpg": case "jpeg": case "png": case "webp": case "heic": case "gif":
+            case "mp3": case "m4a": case "aac": case "ogg": case "opus": case "flac":
+            case "zip": case "7z": case "rar": case "apk": case "gz": case "xz": case "pdf":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private ZipParameters params(String name, boolean encrypt) {
         ZipParameters p = new ZipParameters();
         p.setFileNameInZip(name);
         p.setCompressionLevel(CompressionLevel.NORMAL);
+        if (alreadyCompressed(name)) {
+            // video/resim/müzik zaten sıkıştırılmış: yeniden sıkıştırmak yalnız yavaşlatır
+            p.setCompressionMethod(net.lingala.zip4j.model.enums.CompressionMethod.STORE);
+        }
         if (encrypt) {
             p.setEncryptFiles(true);
             p.setEncryptionMethod(EncryptionMethod.AES);

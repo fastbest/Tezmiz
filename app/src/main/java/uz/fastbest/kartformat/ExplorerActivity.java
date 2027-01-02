@@ -3265,6 +3265,11 @@ public class ExplorerActivity extends Activity {
         if (!n.expandable()) return;
         if (n.expanded) {
             n.expanded = false;
+            if (n.key != null && n.key.startsWith("kasa:") && openVaults.containsKey(n.key.substring(5))) {
+                // Kasa kapatılınca kilitlenir: bir dahaki açışta parola yine sorulur
+                lockVault(n.key.substring(5));
+                return;
+            }
             p.refresh();
         } else {
             // Aynı seviyedeki başka açık klasörler kapansın
@@ -3707,6 +3712,27 @@ public class ExplorerActivity extends Activity {
         if (e.equals("apks") || e.equals("xapk") || e.equals("apkm")) {
             withLocal(f, this::askInstallSplit);
             return;
+        }
+        if (VIDEO.contains(e) && local == null && f.fs instanceof Zip4jFs) {
+            // Kasadaki video: tamamını çıkarmadan, parça parça çözerek oynat
+            ArrayList<String> urls = new ArrayList<>();
+            int index = 0;
+            try {
+                if (t.parent != null) {
+                    for (TNode s2 : t.parent.children) {
+                        if (s2.kind != K_FILE || s2.node == null || !VIDEO.contains(s2.node.ext())) continue;
+                        if (s2 == t) index = urls.size();
+                        urls.add(VaultStream.url(s2.node));
+                    }
+                }
+                if (urls.isEmpty()) urls.add(VaultStream.url(f));
+                startActivity(new Intent(this, VideoActivity.class)
+                        .putStringArrayListExtra("paths", urls).putExtra("index", index));
+                overridePendingTransition(R.anim.gm_screen_in, R.anim.gm_screen_out);
+                return;
+            } catch (IOException ex) {
+                // olmazsa eski yol: önce çıkar
+            }
         }
         if ((AUDIO.contains(e) || VIDEO.contains(e)) && local != null) {
             boolean audio = AUDIO.contains(e);
@@ -7743,13 +7769,28 @@ public class ExplorerActivity extends Activity {
                 }).show();
     }
 
-    private final Runnable autoLock = () -> {
-        if (openVaults.isEmpty()) return;
-        for (Zip4jFs z : openVaults.values()) z.close();
+    private final Runnable autoLock = new Runnable() {
+        @Override
+        public void run() {
+            if (openVaults.isEmpty()) return;
+            if (VaultStream.busy()) {
+                // kasadan video oynuyor: bitince kilitle
+                main.postDelayed(this, 30_000);
+                return;
+            }
+            autoLockNow();
+        }
+    };
+
+    private void autoLockNow() {
+        for (Zip4jFs z : openVaults.values()) {
+            VaultStream.forget(z);
+            z.close();
+        }
         openVaults.clear();
         clearOpenCache();
         reloadVaults();
-    };
+    }
 
     @Override
     protected void onStop() {
@@ -7769,12 +7810,18 @@ public class ExplorerActivity extends Activity {
 
     private void lockVaultQuiet(String path) {
         Zip4jFs fs = openVaults.remove(path);
-        if (fs != null) fs.close();
+        if (fs != null) {
+            VaultStream.forget(fs);
+            fs.close();
+        }
     }
 
     private void lockVault(String path) {
         Zip4jFs fs = openVaults.remove(path);
-        if (fs != null) fs.close();
+        if (fs != null) {
+            VaultStream.forget(fs);
+            fs.close();
+        }
         clearOpenCache();
         reloadVaults();
         toast("Kasa kilitlendi");

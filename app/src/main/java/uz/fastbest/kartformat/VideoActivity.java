@@ -262,13 +262,17 @@ public class VideoActivity extends Activity {
     }
 
     private String key() {
-        return "pos:" + paths.get(index);
+        String p = paths.get(index);
+        // kasa akışında adres her açılışta değişir; kaldığı yer dosya adına göre saklanır
+        return p.startsWith("http://127.0.0.1") ? "pos:kasa:" + p.substring(p.lastIndexOf('/') + 1) : "pos:" + p;
     }
 
     private void play(int at) {
-        File f = new File(paths.get(index));
+        String src = paths.get(index);
+        boolean stream = src.startsWith("http://127.0.0.1");
+        File f = new File(stream ? Uri.decode(src.substring(src.lastIndexOf('/') + 1)) : src);
         title.setText(f.getName());
-        video.setVideoURI(Uri.fromFile(f));
+        video.setVideoURI(stream ? Uri.parse(src) : Uri.fromFile(f));
         int resume = at >= 0 ? at : prefs.getInt(key(), 0);
         if (resume > 0) {
             video.seekTo(resume);
