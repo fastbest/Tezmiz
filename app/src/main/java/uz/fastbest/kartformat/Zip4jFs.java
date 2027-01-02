@@ -183,7 +183,6 @@ public final class Zip4jFs implements Vfs {
         return l == null ? new ArrayList<VNode>() : new ArrayList<>(l);
     }
 
-    @Override
     /**
      * Rastgele erişimli okuyucu (video ileri/geri sarma için): yalnız sıkıştırılmamış (STORE) girdiler.
      * WinZip AES şifresi CTR kipindedir, her 16 baytlık blok tek başına çözülebilir.
@@ -390,6 +389,7 @@ public final class Zip4jFs implements Vfs {
         old.delete();
     }
 
+    @Override
     public synchronized InputStream open(VNode f) throws IOException {
         FileHeader h = zip.getFileHeader((String) f.handle);
         if (h == null) throw new IOException("Kasada bulunamadı: " + f.name);
